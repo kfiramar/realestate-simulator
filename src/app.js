@@ -34,6 +34,7 @@ function applyTranslations() {
     updateLockUI();
     setSurplusMode(surplusMode, { skipSim: true });
     updateRateLabels();
+    window.Prepayments?.renderPrepayments?.();
     runSim();
 }
 
@@ -196,15 +197,9 @@ function updateDealDisplay(eq, downPct, initialLoan) {
     const purchaseTaxEnabled = $('cPurchaseTax')?.checked ?? true;
     
     if (entryCostsFromEquity) {
-        // Entry costs come from equity - need to solve for asset price
-        // First estimate without purchase tax to get asset price
-        const estAsset = eq / (downPct + buyCostPct);
-        const purchaseTax = purchaseTaxEnabled ? AppLogic.calcPurchaseTax(estAsset, buyerType === 'first') : 0;
-        // Now solve: equity = assetPrice * downPct + purchaseTax + assetPrice * buyCostPct
-        // assetPrice = (equity - purchaseTax) / (downPct + buyCostPct)
-        assetPriceStart = (eq - purchaseTax) / (downPct + buyCostPct);
-        const effectiveDown = eq - purchaseTax - (assetPriceStart * buyCostPct);
-        effectiveLoan = assetPriceStart - effectiveDown;
+        const solved = AppLogic.solveAssetFromEquity(eq, downPct, buyCostPct, buyerType === 'first', purchaseTaxEnabled);
+        assetPriceStart = solved.assetPrice;
+        effectiveLoan = solved.loan;
     } else {
         assetPriceStart = eq / downPct;
         effectiveLoan = initialLoan;
