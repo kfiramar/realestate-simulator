@@ -36,6 +36,7 @@ function applyTranslations() {
     updateRateLabels();
     window.Prepayments?.renderPrepayments?.();
     runSim();
+    window.Charts?.resizeChartsToContainers?.();
 }
 
 const S = window.AppState || { get: () => null, set: () => {}, getAll: () => ({}), setAll: () => {} };

@@ -2,6 +2,39 @@
 (function() {
 let wealthChart = null;
 let flowChart = null;
+let resizeHandlerBound = false;
+
+function fitChartToContainer(chart, canvas) {
+    if (!chart || !canvas?.parentElement) return;
+    const rect = canvas.parentElement.getBoundingClientRect();
+    const resize = typeof chart.resize === 'function' ? chart.resize.bind(chart) : null;
+    if (rect.width <= 0 || rect.height <= 0) {
+        resize?.();
+        return;
+    }
+
+    canvas.style.width = rect.width + 'px';
+    canvas.style.height = rect.height + 'px';
+    resize?.(Math.round(rect.width), Math.round(rect.height));
+}
+
+function resizeChartsToContainers() {
+    fitChartToContainer(wealthChart, document.getElementById('wealthChart'));
+    fitChartToContainer(flowChart, document.getElementById('flowChart'));
+}
+
+function scheduleChartResize() {
+    requestAnimationFrame(() => {
+        resizeChartsToContainers();
+        setTimeout(resizeChartsToContainers, 120);
+    });
+}
+
+function ensureResizeHandler() {
+    if (resizeHandlerBound) return;
+    window.addEventListener('resize', scheduleChartResize);
+    resizeHandlerBound = true;
+}
 
 function drawCharts(l, rVal, rPct, sVal, sPct, fRent, fInt, fPrinc, fNet, surplusValSeries, surplusPctSeries, taxInfo = {}, ctx) {
     const { mode, surplusMode, t, fmt, fmtNum } = ctx;
@@ -206,8 +239,11 @@ function drawCharts(l, rVal, rPct, sVal, sPct, fRent, fInt, fPrinc, fNet, surplu
             }
         }
     });
+
+    ensureResizeHandler();
+    scheduleChartResize();
 }
 
 if (typeof module !== 'undefined' && module.exports) module.exports = { drawCharts };
-if (typeof window !== 'undefined') window.Charts = { drawCharts };
+if (typeof window !== 'undefined') window.Charts = { drawCharts, resizeChartsToContainers };
 })();

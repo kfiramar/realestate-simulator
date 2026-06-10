@@ -843,6 +843,21 @@ input[type="number"] {
     min-height: 300px;
 }
 
+.chart-canvas-box {
+    position: relative;
+    flex: 1;
+    min-width: 0;
+    min-height: 0;
+    width: 100%;
+    direction: ltr;
+}
+
+.chart-canvas-box canvas {
+    display: block;
+    width: 100% !important;
+    height: 100% !important;
+}
+
 .chart-title {
     font-size: 0.9rem;
     font-weight: 700;
@@ -1160,6 +1175,17 @@ body.rtl .track-badge { margin-inline-end: 0; margin-inline-start: 4px; }
 body.rtl .prepay-remove { margin-left: 0; margin-right: auto; }
 body.rtl [id^="term"][id$="Val"] { white-space: nowrap; width: 60px !important; }
 body.rtl #btnAdvancedTerm { margin-left: 0 !important; margin-right: auto; }
+body.rtl .chart-wrapper { direction: ltr; }
+body.rtl .chart-title {
+    direction: rtl;
+    justify-content: flex-start;
+    text-align: right;
+    width: 100%;
+}
+body.rtl .chart-canvas-box {
+    direction: ltr;
+    align-self: stretch;
+}
 
 @media (max-width: 1000px) {
     body.rtl .layout { flex-direction: column; }
