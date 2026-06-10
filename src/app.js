@@ -184,6 +184,39 @@ function fmt(v) { return Math.abs(v) >= 1000000 ? (v / 1000000).toFixed(2) + 'M'
 function fmtNum(v) { return v.toLocaleString('en-US', { maximumFractionDigits: 0 }); }
 function fmtVal(v) { return mode === 'percent' ? v.toFixed(1) + '%' : fmt(v) + ' ₪'; }
 
+function formatCashflowYears(firstPosMonth) {
+    if (firstPosMonth === null || firstPosMonth === undefined) return t('never');
+    return (firstPosMonth / 12).toFixed(1) + t('ySuffix');
+}
+
+function updateDecisionSummary(res, diff, params) {
+    const absDiff = Math.abs(diff);
+    const winnerIsRE = diff >= 0;
+    const loserName = winnerIsRE ? t('sp500') : t('realEstate');
+    const winnerName = winnerIsRE ? t('realEstate') : t('sp500');
+    const cagrDelta = Math.abs(res.cagrRE - res.cagrSP);
+    const horizonYears = params?.simHorizon || 0;
+    const cashflowText = formatCashflowYears(res.firstPosMonth);
+
+    const winnerEl = $('decisionWinner');
+    const reasonEl = $('decisionReason');
+    const deltaEl = $('decisionDelta');
+    const cagrEl = $('decisionCagrDelta');
+    const horizonEl = $('decisionHorizon');
+    const cashflowEl = $('decisionCashflow');
+
+    if (winnerEl) winnerEl.textContent = `${winnerName} ${t('decisionLeads')}`;
+    if (reasonEl) {
+        reasonEl.textContent = lang === 'he'
+            ? `${winnerName} מוביל על ${loserName} ב-${fmt(absDiff)} ₪ אחרי ${horizonYears} ${t('years')}, עם פער תשואה שנתית של ${cagrDelta.toFixed(2)} נקודות אחוז.`
+            : `${winnerName} leads ${loserName} by ${fmt(absDiff)} ₪ after ${horizonYears} ${t('years')}, with a ${cagrDelta.toFixed(2)} percentage-point CAGR gap.`;
+    }
+    if (deltaEl) deltaEl.textContent = `${fmt(absDiff)} ₪`;
+    if (cagrEl) cagrEl.textContent = `${cagrDelta.toFixed(2)} pp`;
+    if (horizonEl) horizonEl.textContent = `${horizonYears}${t('ySuffix')}`;
+    if (cashflowEl) cashflowEl.textContent = cashflowText;
+}
+
 function updateSliderLabels() {
     Object.entries({Trade: 1, Mer: 2, Discount: 0, BuyCost: 1, Maint: 0, SellCost: 1}).forEach(([k, dec]) => $('v' + k).innerText = parseFloat($('r' + k).value).toFixed(dec) + '%');
 }
@@ -452,6 +485,7 @@ function updateKPIs(res, assetPriceStart, skipCharts, params) {
     const diff = lRE - lSP, winnerIsRE = diff >= 0, base = winnerIsRE ? lSP : lRE;
     $('kDiff').innerText = (base !== 0 ? (Math.abs(diff) / base) * 100 : 0).toFixed(1) + '%';
     $('kDiff').style.color = winnerIsRE ? "var(--success)" : "var(--primary)";
+    updateDecisionSummary(res, diff, params);
 
     $('kRECagr').innerText = res.cagrRE.toFixed(2) + '%';
     $('kSPCagr').innerText = res.cagrSP.toFixed(2) + '%';
@@ -501,7 +535,7 @@ function updateKPIs(res, assetPriceStart, skipCharts, params) {
     if (kEarlyRepay) kEarlyRepay.innerText = fmt(earlyRepayFees.total) + ' ₪';
 
     const posYears = res.firstPosMonth === null ? null : (res.firstPosMonth / 12);
-    $('valPosCF')?.innerText && ($('valPosCF').innerText = res.firstPosMonth === null ? 'Never' : posYears.toFixed(1) + 'y');
+    $('valPosCF')?.innerText && ($('valPosCF').innerText = formatCashflowYears(res.firstPosMonth));
 
     if (!skipCharts && series) {
         const entryCosts = (params.fees.purchaseTax || 0) + (assetPriceStart * (params.fees.buy || 0));

@@ -123,6 +123,12 @@ describe('App Logic: UI Interaction', () => {
             <div id="creditWarn"></div>
 
             <!-- Outputs -->
+            <div id="decisionWinner"></div>
+            <div id="decisionReason"></div>
+            <div id="decisionDelta"></div>
+            <div id="decisionCagrDelta"></div>
+            <div id="decisionHorizon"></div>
+            <div id="decisionCashflow"></div>
             <div id="dDown"></div>
             <div id="dDur"></div>
             <div id="dHor"></div>
@@ -232,6 +238,17 @@ describe('App Logic: UI Interaction', () => {
         window.runSim();
         const kRE = document.getElementById('kRE').innerText;
         expect(kRE.length).toBeGreaterThan(0);
+    });
+
+    test('runSim populates decision summary', () => {
+        window.runSim();
+
+        expect(document.getElementById('decisionWinner').textContent).toMatch(/Real Estate|S&P 500/);
+        expect(document.getElementById('decisionReason').textContent).toContain('after');
+        expect(document.getElementById('decisionDelta').textContent).toContain('₪');
+        expect(document.getElementById('decisionCagrDelta').textContent).toContain('pp');
+        expect(document.getElementById('decisionHorizon').textContent).toContain('Y');
+        expect(document.getElementById('decisionCashflow').textContent.length).toBeGreaterThan(0);
     });
     
     test('Scenario Buttons Toggle Classes', () => {

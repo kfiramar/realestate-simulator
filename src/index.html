@@ -24,12 +24,12 @@
         <h1>Brickfolio <span class="version-badge">BETA</span></h1>
         <div class="header-controls">
             <div class="view-toggles">
-                <div class="toggle-btn" id="btnCurr" 
+                <button type="button" class="toggle-btn" id="btnCurr" 
                      :class="{ active: $store.app.mode === 'currency' }"
-                     @click="setMode('currency')" data-t="value">₪ Value</div>
-                <div class="toggle-btn" id="btnPct"
+                     @click="setMode('currency')" data-t="value">₪ Value</button>
+                <button type="button" class="toggle-btn" id="btnPct"
                      :class="{ active: $store.app.mode === 'percent' }"
-                     @click="setMode('percent')" data-t="roi">% ROI</div>
+                     @click="setMode('percent')" data-t="roi">% ROI</button>
             </div>
             <div class="util-btns">
                 <button class="util-btn" onclick="toggleLang()" title="עברית / English">🌐</button>
@@ -45,16 +45,16 @@
             <div class="sidebar-content" x-data>
 
                 <div class="equity-box" id="equityBox" x-show="$store.app.mode === 'currency'">
-                    <div class="card-lbl" style="color:#0369a1; margin-bottom:4px;" data-t="startingCash">Starting Cash</div>
+                    <div class="card-lbl equity-label" data-t="startingCash">Starting Cash</div>
                     <input type="number" id="inpEquity" value="400000" step="10000" oninput="runSim()">
-                    <div id="equitySplit" style="font-size:0.7rem; color:#64748b; margin-top:4px;"></div>
+                    <div id="equitySplit" class="input-hint"></div>
                 </div>
 
                 <div class="section-title" data-t="dealStructure">Deal Structure</div>
                 <div class="control-card">
                     <div class="card-row" x-data><span class="card-lbl" data-t="buyerType">Buyer Type</span>
                         <select id="buyerType"
-                            style="padding:6px; border-radius:6px; border:1px solid var(--border); font-weight:600; color:#475569;"
+                            class="control-select"
                             onchange="setBuyerType(this.value)"
                             x-model="$store.app.buyerType">
                             <option value="first" data-t="firstHome">First Home (75% LTV)</option>
@@ -75,16 +75,16 @@
                     <div class="card-divider"></div>
                     <div class="card-row"><span class="card-lbl" data-t="mortgageMix">Mortgage Mix (Tamheel)</span> <span class="card-val"
                             id="valMixSum" style="color:#16a34a; display:none;">100%</span></div>
-                    <div class="scenario-grid" style="margin-bottom:10px;">
-                        <div class="scen-btn" style="flex:1" onclick="applyTamheel('defaultEven')" data-t="tamheelDefault">🧭 Default</div>
+                    <div class="scenario-grid scenario-grid-spaced">
+                        <div class="scen-btn" onclick="applyTamheel('defaultEven')" data-t="tamheelDefault">🧭 Default</div>
                     </div>
-                    <div class="scenario-grid" style="margin-bottom:15px; margin-top:5px;">
+                    <div class="scenario-grid scenario-grid-stacked">
                         <div class="scen-btn" onclick="applyTamheel('arbitrage')" data-t="tamheelArbitrage">📉 Arbitrage</div>
                         <div class="scen-btn" onclick="applyTamheel('shield')" data-t="tamheelShield">🛡️ Shield</div>
                         <div class="scen-btn" onclick="applyTamheel('investor')" data-t="tamheelInvestor">💸 Investor</div>
                     </div>
-                    <div class="card-sub mix-alloc-row" style="display:flex; justify-content:space-between; align-items:end;">
-                        <span class="rate-toggle-btn" onclick="toggleRateEdit()" data-t="editRates">Edit Rates</span>
+                    <div class="card-sub mix-alloc-row">
+                        <button type="button" class="rate-toggle-btn" onclick="toggleRateEdit()" data-t="editRates">Edit Rates</button>
                         <span data-t="mixAllocation">Mix Allocation</span>
                     </div>
 
@@ -263,7 +263,7 @@
                         660</div>
                 </div>
 
-                <div class="control-card" style="border-left:3px solid var(--secondary); margin-top:15px;" x-data>
+                <div class="control-card control-card-accent control-card-accent-secondary" x-data>
                     <div class="card-row"><span class="card-lbl" data-t="simTimeframe">Simulation Timeframe <span class="lock-toggle"
                                 id="lockHorBtn" onclick="toggleLock('hor')"
                                 :class="{ locked: $store.app.lockHor }"
@@ -283,8 +283,8 @@
                     </div>
                 </div>
 
-                <div style="display:flex; justify-content:space-between; align-items:end; margin-top:15px;" x-data>
-                    <div class="section-title" style="margin:0" data-t="assumptions">Market Variables</div>
+                <div class="section-heading-row" x-data>
+                    <div class="section-title section-title-inline" data-t="assumptions">Market Variables</div>
                     <div class="pills" id="pGlobal">
                         <div class="pill" onclick="setGlobalMode(true)" :class="{ active: $store.app.globalHistMode }" data-t="hist">Hist</div>
                         <div class="pill" onclick="setGlobalMode(false)" :class="{ active: !$store.app.globalHistMode }" data-t="fixed">Fixed</div>
@@ -293,15 +293,15 @@
 
                 <div class="scenario-box" id="scenBox" x-show="!$store.app.globalHistMode">
                     <div data-t="quickScenarios"
-                        style="font-size:0.7rem; font-weight:800; color:#64748b; letter-spacing:0.05em; margin-bottom:4px;">
+                        class="micro-heading">
                         QUICK SCENARIOS</div>
                     <div class="scenario-grid">
                         <div class="scen-btn bear" id="scenBear" onclick="applyScenario('bear')" data-t="pessimistic">🐻 Bear</div>
                         <div class="scen-btn base active" id="scenBase" onclick="applyScenario('base')" data-t="base">😐 Base</div>
                         <div class="scen-btn bull" id="scenBull" onclick="applyScenario('bull')" data-t="optimistic">🚀 Bull</div>
                     </div>
-                    <div style="margin-top:8px; display:flex; align-items:center; gap:8px;" x-data>
-                        <span style="font-size:0.7rem; font-weight:600; color:#64748b;" data-t="sweetSpotOptimize">Sweet Spot:</span>
+                    <div class="inline-control-row" x-data>
+                        <span class="input-hint strong" data-t="sweetSpotOptimize">Sweet Spot:</span>
                         <div class="pills">
                             <div class="pill" id="optOutperf" @click="setOptimizeMode('outperform')"
                                 :class="{ active: $store.app.optimizeMode === 'outperform' }" data-t="optOutperform">Outperform</div>
@@ -435,7 +435,7 @@
                 </div>
 
                 <div class="section-title" data-t="advancedConfig">Advanced Configuration</div>
-                <div class="control-card" style="border-left:3px solid #8b5cf6">
+                <div class="control-card control-card-accent control-card-accent-advanced">
                     <div class="card-row"><span class="card-lbl" data-t="taxBasis">Taxation Basis</span> <span class="card-val"
                             id="vTaxMode">Real</span></div>
                     <div class="select-list" x-data>
@@ -462,12 +462,38 @@
         </div>
 
         <div class="main">
+            <section class="decision-summary" aria-labelledby="decisionTitle">
+                <div class="decision-copy">
+                    <div class="section-title section-title-inline" id="decisionTitle" data-t="decisionSummary">Decision Summary</div>
+                    <h2 id="decisionWinner">Run the simulation to compare paths</h2>
+                    <p id="decisionReason" class="decision-reason">Results update as assumptions change.</p>
+                </div>
+                <div class="decision-metrics" aria-label="Decision metrics">
+                    <div class="decision-metric highlight">
+                        <span class="metric-label" data-t="finalValueDelta">Final Value Delta</span>
+                        <span class="metric-value" id="decisionDelta">0</span>
+                    </div>
+                    <div class="decision-metric">
+                        <span class="metric-label" data-t="cagrDelta">CAGR Delta</span>
+                        <span class="metric-value" id="decisionCagrDelta">0%</span>
+                    </div>
+                    <div class="decision-metric">
+                        <span class="metric-label" data-t="horizon">Horizon</span>
+                        <span class="metric-value" id="decisionHorizon">0y</span>
+                    </div>
+                    <div class="decision-metric">
+                        <span class="metric-label" data-t="yearsToPosCF">Years to +CF</span>
+                        <span class="metric-value" id="decisionCashflow">--</span>
+                    </div>
+                </div>
+            </section>
+
             <div class="kpi-grid">
-                <div class="kpi-box kpi-re">
+                <div class="kpi-box kpi-box-primary kpi-re">
                     <div class="kpi-num" style="color:var(--success)" id="kRECagr">0%</div>
                     <div class="kpi-lbl" data-t="reAnnualRoi">RE Annual ROI</div>
                 </div>
-                <div class="kpi-box kpi-sp">
+                <div class="kpi-box kpi-box-primary kpi-sp">
                     <div class="kpi-num" style="color:var(--primary)" id="kSPCagr">0%</div>
                     <div class="kpi-lbl" data-t="spAnnualRoi">S&P Annual ROI</div>
                 </div>
@@ -493,7 +519,10 @@
                 </div>
             </div>
 
-            <div class="inline-summary" style="margin-top:0; margin-bottom:8px;">
+            <section class="detail-summary" aria-labelledby="dealDetailsTitle">
+                <div class="detail-summary-head">
+                    <div class="section-title section-title-inline" id="dealDetailsTitle" data-t="dealDetails">Deal Details</div>
+                </div>
                 <div class="inline-spec">
                     <span class="inline-label" data-t="asset">Asset Price</span>
                     <span class="inline-value" id="valAsset">1.8M</span>
@@ -537,7 +566,7 @@
                     <span class="inline-label" data-t="earlyRepayPenalty">Early Repay Penalty</span>
                     <span class="inline-value" id="kEarlyRepay">0</span>
                 </div>
-            </div>
+            </section>
 
             <div class="charts-warning" id="chartsWarn" style="display:none;" data-t="mixWarning">Mix must total 100% of mortgage to view
                 charts</div>
