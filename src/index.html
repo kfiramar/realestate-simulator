@@ -24,18 +24,18 @@
         <h1>Brickfolio <span class="version-badge">BETA</span></h1>
         <div class="header-controls">
             <div class="view-toggles">
-                <div class="toggle-btn" id="btnCurr" 
+                <button type="button" class="toggle-btn" id="btnCurr"
                      :class="{ active: $store.app.mode === 'currency' }"
-                     @click="setMode('currency')" data-t="value">₪ Value</div>
-                <div class="toggle-btn" id="btnPct"
+                     @click="setMode('currency')" data-t="value">₪ Value</button>
+                <button type="button" class="toggle-btn" id="btnPct"
                      :class="{ active: $store.app.mode === 'percent' }"
-                     @click="setMode('percent')" data-t="roi">% ROI</div>
+                     @click="setMode('percent')" data-t="roi">% ROI</button>
             </div>
             <div class="util-btns">
-                <button class="util-btn" onclick="toggleLang()" title="עברית / English">🌐</button>
-                <button class="util-btn" onclick="toggleDarkMode()" title="Toggle dark mode">🌙</button>
-                <button class="util-btn" onclick="printResults()" title="Print results">🖨️</button>
-                <button class="util-btn" onclick="resetAll()" title="Reset to defaults">↺</button>
+                <button type="button" class="util-btn" onclick="toggleLang()" title="עברית / English" aria-label="Switch language">🌐</button>
+                <button type="button" class="util-btn" onclick="toggleDarkMode()" title="Toggle dark mode" aria-label="Toggle dark mode">🌙</button>
+                <button type="button" class="util-btn" onclick="printResults()" title="Print results" aria-label="Print results">🖨️</button>
+                <button type="button" class="util-btn" onclick="resetAll()" title="Reset to defaults" aria-label="Reset to defaults">↺</button>
             </div>
         </div>
     </header>
@@ -45,16 +45,16 @@
             <div class="sidebar-content" x-data>
 
                 <div class="equity-box" id="equityBox" x-show="$store.app.mode === 'currency'">
-                    <div class="card-lbl" style="color:#0369a1; margin-bottom:4px;" data-t="startingCash">Starting Cash</div>
+                    <div class="card-lbl equity-label" data-t="startingCash">Starting Cash</div>
                     <input type="number" id="inpEquity" value="400000" step="10000" oninput="runSim()">
-                    <div id="equitySplit" style="font-size:0.7rem; color:#64748b; margin-top:4px;"></div>
+                    <div id="equitySplit" class="input-hint"></div>
                 </div>
 
                 <div class="section-title" data-t="dealStructure">Deal Structure</div>
                 <div class="control-card">
                     <div class="card-row" x-data><span class="card-lbl" data-t="buyerType">Buyer Type</span>
                         <select id="buyerType"
-                            style="padding:6px; border-radius:6px; border:1px solid var(--border); font-weight:600; color:#475569;"
+                            class="control-select"
                             onchange="setBuyerType(this.value)"
                             x-model="$store.app.buyerType">
                             <option value="first" data-t="firstHome">First Home (75% LTV)</option>
@@ -62,10 +62,10 @@
                             <option value="investor" data-t="investor">Investment (50% LTV)</option>
                         </select>
                     </div>
-                    <div class="card-row" x-data><span class="card-lbl" data-t="downPayment">Down Payment<span class="lock-toggle" id="lockDownBtn"
+                    <div class="card-row" x-data><span class="card-lbl" data-t="downPayment">Down Payment<button type="button" class="lock-toggle" id="lockDownBtn"
                                 onclick="toggleLock('down')"
                                 :class="{ locked: $store.app.lockDown }"
-                                x-text="$store.app.lockDown ? 'Locked' : 'Free'">Free</span></span> <span class="card-val"
+                                x-text="$store.app.lockDown ? 'Locked' : 'Free'">Free</button></span> <span class="card-val"
                             id="dDown">30%</span></div>
                     <div class="range-wrapper">
                         <input type="range" id="rDown" min="25" max="100" step="5" value="30" oninput="runSim()">
@@ -73,31 +73,31 @@
                     </div>
 
                     <div class="card-divider"></div>
-                    <div class="card-row"><span class="card-lbl" data-t="mortgageMix">Mortgage Mix (Tamheel)</span> <span class="card-val"
-                            id="valMixSum" style="color:#16a34a; display:none;">100%</span></div>
-                    <div class="scenario-grid" style="margin-bottom:10px;">
-                        <div class="scen-btn" style="flex:1" onclick="applyTamheel('defaultEven')" data-t="tamheelDefault">🧭 Default</div>
+                    <div class="card-row"><span class="card-lbl" data-t="mortgageMix">Mortgage Mix (Tamheel)</span> <span class="card-val mix-sum"
+                            id="valMixSum">100%</span></div>
+                    <div class="scenario-grid scenario-grid-spaced">
+                        <button type="button" class="scen-btn" onclick="applyTamheel('defaultEven')" data-t="tamheelDefault">🧭 Default</button>
                     </div>
-                    <div class="scenario-grid" style="margin-bottom:15px; margin-top:5px;">
-                        <div class="scen-btn" onclick="applyTamheel('arbitrage')" data-t="tamheelArbitrage">📉 Arbitrage</div>
-                        <div class="scen-btn" onclick="applyTamheel('shield')" data-t="tamheelShield">🛡️ Shield</div>
-                        <div class="scen-btn" onclick="applyTamheel('investor')" data-t="tamheelInvestor">💸 Investor</div>
+                    <div class="scenario-grid scenario-grid-stacked">
+                        <button type="button" class="scen-btn" onclick="applyTamheel('arbitrage')" data-t="tamheelArbitrage">📉 Arbitrage</button>
+                        <button type="button" class="scen-btn" onclick="applyTamheel('shield')" data-t="tamheelShield">🛡️ Shield</button>
+                        <button type="button" class="scen-btn" onclick="applyTamheel('investor')" data-t="tamheelInvestor">💸 Investor</button>
                     </div>
-                    <div class="card-sub mix-alloc-row" style="display:flex; justify-content:space-between; align-items:end;">
-                        <span class="rate-toggle-btn" onclick="toggleRateEdit()" data-t="editRates">Edit Rates</span>
+                    <div class="card-sub mix-alloc-row">
+                        <button type="button" class="rate-toggle-btn" id="rateToggleBtn" onclick="toggleRateEdit()" data-t="editRates">Edit Rates</button>
                         <span data-t="mixAllocation">Mix Allocation</span>
                     </div>
 
                     <div class="mix-visual-bar" id="mixVisualBar">
-                        <div class="mix-bar-seg" style="background:#3b82f6; width:33%"></div>
-                        <div class="mix-bar-seg" style="background:#a855f7; width:34%"></div>
-                        <div class="mix-bar-seg" style="background:#14b8a6; width:33%"></div>
-                        <div class="mix-bar-seg" style="background:#f97316; width:0%"></div>
-                        <div class="mix-bar-seg" style="background:#f43f5e; width:0%"></div>
+                        <div class="mix-bar-seg track-prime mix-width-33"></div>
+                        <div class="mix-bar-seg track-kalats mix-width-34"></div>
+                        <div class="mix-bar-seg track-malatz mix-width-33"></div>
+                        <div class="mix-bar-seg track-katz mix-width-0"></div>
+                        <div class="mix-bar-seg track-matz mix-width-0"></div>
                     </div>
 
                     <div class="mix-row">
-                        <span class="track-badge" style="background:#3b82f6"></span>
+                        <span class="track-badge track-prime"></span>
                         <div class="mix-label" data-t="prime">Prime</div>
                         <div class="mix-slider-container">
                             <input type="range" id="sliderPrime" min="0" max="100" step="1" value="34"
@@ -113,7 +113,7 @@
                     </div>
 
                     <div class="mix-row">
-                        <span class="track-badge" style="background:#a855f7"></span>
+                        <span class="track-badge track-kalats"></span>
                         <div class="mix-label" data-t="kalatz">Kalats</div>
                         <div class="mix-slider-container">
                             <input type="range" id="sliderKalats" min="0" max="100" step="1" value="33"
@@ -129,7 +129,7 @@
                     </div>
 
                     <div class="mix-row">
-                        <span class="track-badge" style="background:#14b8a6"></span>
+                        <span class="track-badge track-malatz"></span>
                         <div class="mix-label" data-t="malatz">Malatz</div>
                         <div class="mix-slider-container">
                             <input type="range" id="sliderMalatz" min="0" max="100" step="1" value="33"
@@ -145,7 +145,7 @@
                     </div>
 
                     <div class="mix-row">
-                        <span class="track-badge" style="background:#f97316"></span>
+                        <span class="track-badge track-katz"></span>
                         <div class="mix-label" data-t="katz">Katz (CPI)</div>
                         <div class="mix-slider-container">
                             <input type="range" id="sliderKatz" min="0" max="100" step="1" value="0"
@@ -160,8 +160,8 @@
                         <input type="hidden" id="pctKatz" value="0">
                     </div>
 
-                    <div class="mix-row" style="margin-bottom:0;">
-                        <span class="track-badge" style="background:#f43f5e"></span>
+                    <div class="mix-row mix-row-last">
+                        <span class="track-badge track-matz"></span>
                         <div class="mix-label" data-t="matz">Matz (CPI)</div>
                         <div class="mix-slider-container">
                             <input type="range" id="sliderMatz" min="0" max="100" step="1" value="0"
@@ -178,35 +178,35 @@
 
                     <!-- Early Repayments Section -->
                     <div class="prepay-section" x-data>
-                        <div class="prepay-header" onclick="togglePrepaySection()" @click="$store.app.set('prepayExpanded', !$store.app.prepayExpanded)">
+                        <button type="button" class="prepay-header" onclick="togglePrepaySection()" aria-expanded="false">
                             <span data-t="earlyRepayments">Early Repayments</span>
                             <span class="prepay-arrow" id="prepayArrow" x-text="$store.app.prepayExpanded ? '−' : '+'">+</span>
-                        </div>
+                        </button>
                         <div class="prepay-container" id="prepayContainer" x-show="$store.app.prepayExpanded">
                             <div id="prepayList"></div>
-                            <button class="prepay-add-btn" onclick="window.Prepayments.addPrepayment()" data-t="addPrepayment">+ Add Prepayment</button>
+                            <button type="button" class="prepay-add-btn" onclick="window.Prepayments.addPrepayment()" data-t="addPrepayment">+ Add Prepayment</button>
                         </div>
                     </div>
 
                     <div class="card-divider"></div>
-                    <div class="card-row" style="margin-top:10px; gap:8px; align-items:center;">
+                    <div class="card-row card-row-control">
                         <span class="card-lbl" data-t="repayMethod">Repayment Method</span>
                         <div class="pills" id="pRepayMethod" x-data>
-                            <div class="pill" id="repaySpitzer" @click="setRepayMethod('spitzer')"
-                                :class="{ active: $store.app.repayMethod === 'spitzer' }"><span data-t="spitzer">Spitzer</span> <span class="opt-star" id="starSpitzer">★</span></div>
-                            <div class="pill" id="repayEqualPrincipal" @click="setRepayMethod('equalPrincipal')"
-                                :class="{ active: $store.app.repayMethod === 'equalPrincipal' }"><span data-t="equalPrincipal">Equal Principal</span> <span class="opt-star" id="starEqual">★</span></div>
+                            <button type="button" class="pill" id="repaySpitzer" onclick="setRepayMethod('spitzer')"
+                                :class="{ active: $store.app.repayMethod === 'spitzer' }"><span data-t="spitzer">Spitzer</span> <span class="opt-star" id="starSpitzer">★</span></button>
+                            <button type="button" class="pill" id="repayEqualPrincipal" onclick="setRepayMethod('equalPrincipal')"
+                                :class="{ active: $store.app.repayMethod === 'equalPrincipal' }"><span data-t="equalPrincipal">Equal Principal</span> <span class="opt-star" id="starEqual">★</span></button>
                         </div>
                     </div>
-                    <div class="card-row" style="margin-top:10px; gap:8px; align-items:center;" x-data>
-                        <span class="card-lbl" data-t="mortgageTerm">Mortgage Term <span class="lock-toggle" id="lockTermBtn"
+                    <div class="card-row card-row-control" x-data>
+                        <span class="card-lbl" data-t="mortgageTerm">Mortgage Term <button type="button" class="lock-toggle" id="lockTermBtn"
                                 onclick="toggleLock('term')"
                                 :class="{ locked: $store.app.lockTerm }"
-                                x-text="$store.app.lockTerm ? 'Locked' : 'Free'">Free</span></span>
+                                x-text="$store.app.lockTerm ? 'Locked' : 'Free'">Free</button></span>
                         <span class="card-val" id="dDur">25 Yr</span>
-                        <div class="pill toggle" id="btnAdvancedTerm" onclick="toggleAdvancedTerms()"
+                        <button type="button" class="pill toggle push-inline-end" id="btnAdvancedTerm" onclick="toggleAdvancedTerms()"
                             :class="{ active: $store.app.advancedTermMode }"
-                            style="margin-left:auto;" data-t="advanced">Advanced</div>
+                            data-t="advanced" aria-expanded="false">Advanced</button>
                     </div>
                     <div id="basicTermBox" x-show="!$store.app.advancedTermMode">
                         <div class="range-wrapper">
@@ -214,43 +214,43 @@
                             <div class="sweet-spot" id="spotDur"></div>
                         </div>
                     </div>
-                    <div id="advancedTermBox" x-show="$store.app.advancedTermMode" style="margin-top:8px;">
+                    <div id="advancedTermBox" class="advanced-term-box" x-show="$store.app.advancedTermMode">
                         <div class="mix-row">
                             <div class="mix-label" data-t="prime">Prime</div>
                             <input type="range" id="termPrime" min="1" max="30" step="1" value="30"
                                 oninput="showTermVal('termPrimeVal', this.value); runSim()">
-                            <span class="card-val" id="termPrimeVal" style="width:60px;">25y</span>
+                            <span class="card-val term-val" id="termPrimeVal">25y</span>
                         </div>
                         <div class="mix-row">
                             <div class="mix-label" data-t="kalatz">Kalats</div>
                             <input type="range" id="termKalats" min="1" max="30" step="1" value="30"
                                 oninput="showTermVal('termKalatsVal', this.value); runSim()">
-                            <span class="card-val" id="termKalatsVal" style="width:60px;">25y</span>
+                            <span class="card-val term-val" id="termKalatsVal">25y</span>
                         </div>
                         <div class="mix-row">
                             <div class="mix-label" data-t="malatz">Malatz</div>
                             <input type="range" id="termMalatz" min="1" max="30" step="1" value="30"
                                 oninput="showTermVal('termMalatzVal', this.value); runSim()">
-                            <span class="card-val" id="termMalatzVal" style="width:60px;">25y</span>
+                            <span class="card-val term-val" id="termMalatzVal">25y</span>
                         </div>
                         <div class="mix-row">
                             <div class="mix-label" data-t="katz">Katz</div>
                             <input type="range" id="termKatz" min="1" max="30" step="1" value="30"
                                 oninput="showTermVal('termKatzVal', this.value); runSim()">
-                            <span class="card-val" id="termKatzVal" style="width:60px;">25y</span>
+                            <span class="card-val term-val" id="termKatzVal">25y</span>
                         </div>
                         <div class="mix-row">
                             <div class="mix-label" data-t="matz">Matz</div>
                             <input type="range" id="termMatz" min="1" max="30" step="1" value="30"
                                 oninput="showTermVal('termMatzVal', this.value); runSim()">
-                            <span class="card-val" id="termMatzVal" style="width:60px;">25y</span>
+                            <span class="card-val term-val" id="termMatzVal">25y</span>
                         </div>
                         <div class="card-sub" data-t="advancedTermHint">Use Advanced to set different terms per track. Click again to revert to
                             single term.</div>
                     </div>
 
                     <div class="card-divider"></div>
-                    <div class="card-row" style="margin-bottom:10px;">
+                    <div class="card-row card-row-spaced">
                         <span class="card-lbl" data-t="creditScore">Credit Score</span>
                         <span class="card-val" id="creditScoreVal">900-950</span>
                     </div>
@@ -259,21 +259,21 @@
                             oninput="setCreditScore(this.value)">
                     </div>
                     <div class="card-sub" id="creditTierLabel">Risk Tier: Standard</div>
-                    <div class="card-sub danger" id="creditWarn" style="display:none;">Application rejected: score below
+                    <div class="card-sub danger hidden" id="creditWarn">Application rejected: score below
                         660</div>
                 </div>
 
-                <div class="control-card" style="border-left:3px solid var(--secondary); margin-top:15px;" x-data>
-                    <div class="card-row"><span class="card-lbl" data-t="simTimeframe">Simulation Timeframe <span class="lock-toggle"
+                <div class="control-card control-card-accent control-card-accent-secondary" x-data>
+                    <div class="card-row"><span class="card-lbl" data-t="simTimeframe">Simulation Timeframe <button type="button" class="lock-toggle"
                                 id="lockHorBtn" onclick="toggleLock('hor')"
                                 :class="{ locked: $store.app.lockHor }"
-                                x-text="$store.app.lockHor ? 'Locked' : 'Free'">Locked</span></span> <span class="card-val"
+                                x-text="$store.app.lockHor ? 'Locked' : 'Free'">Locked</button></span> <span class="card-val"
                             id="dHor">Auto</span></div>
                     <div class="pills" id="pHor">
-                        <div class="pill" onclick="tglHor(true)" @click="tglHor(true)"
-                            :class="{ active: $store.app.horMode === 'auto' }" data-t="auto">Auto</div>
-                        <div class="pill" onclick="tglHor(false)" @click="tglHor(false)"
-                            :class="{ active: $store.app.horMode === 'custom' }" data-t="custom">Custom</div>
+                        <button type="button" class="pill" onclick="tglHor(true)"
+                            :class="{ active: $store.app.horMode === 'auto' }" data-t="auto">Auto</button>
+                        <button type="button" class="pill" onclick="tglHor(false)"
+                            :class="{ active: $store.app.horMode === 'custom' }" data-t="custom">Custom</button>
                     </div>
                     <div class="input-box" id="bHor" x-show="$store.app.horMode === 'custom'">
                         <div class="range-wrapper">
@@ -283,30 +283,30 @@
                     </div>
                 </div>
 
-                <div style="display:flex; justify-content:space-between; align-items:end; margin-top:15px;" x-data>
-                    <div class="section-title" style="margin:0" data-t="assumptions">Market Variables</div>
-                    <div class="pills" id="pGlobal">
-                        <div class="pill" onclick="setGlobalMode(true)" :class="{ active: $store.app.globalHistMode }" data-t="hist">Hist</div>
-                        <div class="pill" onclick="setGlobalMode(false)" :class="{ active: !$store.app.globalHistMode }" data-t="fixed">Fixed</div>
+                    <div class="section-heading-row" x-data>
+                        <div class="section-title section-title-inline" data-t="assumptions">Market Variables</div>
+                        <div class="pills" id="pGlobal">
+                        <button type="button" class="pill" onclick="setGlobalMode(true)" :class="{ active: $store.app.globalHistMode }" data-t="hist">Hist</button>
+                        <button type="button" class="pill" onclick="setGlobalMode(false)" :class="{ active: !$store.app.globalHistMode }" data-t="fixed">Fixed</button>
                     </div>
                 </div>
 
                 <div class="scenario-box" id="scenBox" x-show="!$store.app.globalHistMode">
                     <div data-t="quickScenarios"
-                        style="font-size:0.7rem; font-weight:800; color:#64748b; letter-spacing:0.05em; margin-bottom:4px;">
+                        class="micro-heading">
                         QUICK SCENARIOS</div>
                     <div class="scenario-grid">
-                        <div class="scen-btn bear" id="scenBear" onclick="applyScenario('bear')" data-t="pessimistic">🐻 Bear</div>
-                        <div class="scen-btn base active" id="scenBase" onclick="applyScenario('base')" data-t="base">😐 Base</div>
-                        <div class="scen-btn bull" id="scenBull" onclick="applyScenario('bull')" data-t="optimistic">🚀 Bull</div>
+                        <button type="button" class="scen-btn bear" id="scenBear" onclick="applyScenario('bear')" data-t="pessimistic">🐻 Bear</button>
+                        <button type="button" class="scen-btn base active" id="scenBase" onclick="applyScenario('base')" data-t="base">😐 Base</button>
+                        <button type="button" class="scen-btn bull" id="scenBull" onclick="applyScenario('bull')" data-t="optimistic">🚀 Bull</button>
                     </div>
-                    <div style="margin-top:8px; display:flex; align-items:center; gap:8px;" x-data>
-                        <span style="font-size:0.7rem; font-weight:600; color:#64748b;" data-t="sweetSpotOptimize">Sweet Spot:</span>
+                    <div class="inline-control-row" x-data>
+                        <span class="input-hint strong" data-t="sweetSpotOptimize">Sweet Spot:</span>
                         <div class="pills">
-                            <div class="pill" id="optOutperf" @click="setOptimizeMode('outperform')"
-                                :class="{ active: $store.app.optimizeMode === 'outperform' }" data-t="optOutperform">Outperform</div>
-                            <div class="pill" id="optRoi" @click="setOptimizeMode('roi')"
-                                :class="{ active: $store.app.optimizeMode === 'roi' }" data-t="optRoi">ROI</div>
+                            <button type="button" class="pill" id="optOutperf" onclick="setOptimizeMode('outperform')"
+                                :class="{ active: $store.app.optimizeMode === 'outperform' }" data-t="optOutperform">Outperform</button>
+                            <button type="button" class="pill" id="optRoi" onclick="setOptimizeMode('roi')"
+                                :class="{ active: $store.app.optimizeMode === 'roi' }" data-t="optRoi">ROI</button>
                         </div>
                     </div>
                 </div>
@@ -316,22 +316,22 @@
                     <div class="card-row"><span class="card-lbl" data-t="appreciation">Home Appreciation</span> <span class="card-val"
                             id="vApp">Fixed</span></div>
                     <div class="pills" id="pApp" x-data>
-                        <div class="pill" onclick="tgl('App',true)" :class="{ active: $store.app.histApp }" data-t="hist">Hist</div>
-                        <div class="pill" onclick="tgl('App',false)" :class="{ active: !$store.app.histApp }" data-t="fixed">Fixed</div>
+                        <button type="button" class="pill" onclick="tgl('App',true)" :class="{ active: $store.app.histApp }" data-t="hist">Hist</button>
+                        <button type="button" class="pill" onclick="tgl('App',false)" :class="{ active: !$store.app.histApp }" data-t="fixed">Fixed</button>
                     </div>
                     <div class="input-box show" id="bApp" x-data x-show="!$store.app.histApp"><input type="range" id="sApp" min="0" max="10" step="0.5"
                             value="4" oninput="runSim()"></div>
 
-                    <div style="margin-top:12px; padding-top:8px; border-top:1px solid #f1f5f9;" x-data>
+                    <div class="nested-control-group" x-data>
                         <div class="card-row"><span class="card-lbl" data-t="rentYield">Rental Yield</span> <span class="card-val"
                                 id="vYld">Fixed</span></div>
                         <div class="pills" id="pYld">
-                            <div class="pill" onclick="tgl('Yld',true)" :class="{ active: $store.app.histYld }" data-t="hist">Hist</div>
-                            <div class="pill" onclick="tgl('Yld',false)" :class="{ active: !$store.app.histYld }" data-t="fixed">Fixed</div>
+                            <button type="button" class="pill" onclick="tgl('Yld',true)" :class="{ active: $store.app.histYld }" data-t="hist">Hist</button>
+                            <button type="button" class="pill" onclick="tgl('Yld',false)" :class="{ active: !$store.app.histYld }" data-t="fixed">Fixed</button>
                         </div>
                         <div class="input-box show" id="bYld" x-show="!$store.app.histYld"><input type="range" id="sYld" min="1.5" max="6" step="0.1"
                                 value="3.0" oninput="runSim()"></div>
-                        <label class="chk-row" style="margin-top:10px;">
+                        <label class="chk-row chk-row-spaced">
                             <input type="checkbox" id="cRentTax" checked onchange="runSim()">
                             <span data-t="rentTax">Rent Tax (10% > 5.6k)</span>
                         </label>
@@ -342,37 +342,32 @@
                     <div class="card-row"><span class="card-lbl" data-t="spReturn">S&P 500 Return</span> <span class="card-val"
                             id="vSP">Fixed</span></div>
                     <div class="pills" id="pSP" x-data>
-                        <div class="pill" onclick="tgl('SP',true)" :class="{ active: $store.app.histSP }" data-t="hist">Hist</div>
-                        <div class="pill" onclick="tgl('SP',false)" :class="{ active: !$store.app.histSP }" data-t="fixed">Fixed</div>
+                        <button type="button" class="pill" onclick="tgl('SP',true)" :class="{ active: $store.app.histSP }" data-t="hist">Hist</button>
+                        <button type="button" class="pill" onclick="tgl('SP',false)" :class="{ active: !$store.app.histSP }" data-t="fixed">Fixed</button>
                     </div>
                     <div class="input-box show" id="bSP" x-show="!$store.app.histSP"><input type="range" id="sSP" min="4" max="15" step="0.5"
                             value="9" oninput="runSim()"></div>
 
                     <div class="fees-box">
-                        <div class="card-row" style="margin-bottom:2px;"><span class="card-lbl"
-                                style="font-weight:400; font-size:0.7rem" data-t="annualMgmtFee">Annual Mgmt Fee</span><span class="card-val"
-                                style="font-size:0.7rem" id="vMer">0%</span></div>
+                        <div class="card-row fee-row"><span class="card-lbl fine-label" data-t="annualMgmtFee">Annual Mgmt Fee</span><span class="card-val fine-value" id="vMer">0%</span></div>
                         <input type="range" id="rMer" min="0" max="1.0" step="0.05" value="0.15" oninput="runSim()">
-                        <div class="card-row" style="margin-bottom:2px; margin-top:6px;"><span class="card-lbl"
-                                style="font-weight:400; font-size:0.7rem" data-t="depositFee">Deposit Fee</span><span class="card-val"
-                                style="font-size:0.7rem" id="vTrade">0%</span></div>
+                        <div class="card-row fee-row fee-row-offset"><span class="card-lbl fine-label" data-t="depositFee">Deposit Fee</span><span class="card-val fine-value" id="vTrade">0%</span></div>
                         <input type="range" id="rTrade" min="0" max="1.0" step="0.05" value="0.1" oninput="runSim()">
-                        <div class="card-row" style="margin-top:12px;">
+                        <div class="card-row surplus-row">
                             <span class="card-lbl" data-t="rentSurplus">Rent Surplus</span>
-                            <div style="display:flex; flex-direction:column; width:60%;" x-data>
-                                <div class="pills" id="surplusPills" style="width:100%;">
-                                    <div class="pill" id="surplusInvest" @click="setSurplusMode('invest')"
+                            <div class="surplus-control" x-data>
+                                <div class="pills pills-full" id="surplusPills">
+                                    <button type="button" class="pill pill-equal" id="surplusInvest" onclick="setSurplusMode('invest')"
                                         :class="{ active: $store.app.surplusMode === 'invest' }"
-                                        style="flex:1; text-align:center;" data-t="reinvest">Reinvest</div>
-                                    <div class="pill" id="surplusConsume" @click="setSurplusMode('consume')"
+                                        data-t="reinvest">Reinvest</button>
+                                    <button type="button" class="pill pill-equal" id="surplusConsume" onclick="setSurplusMode('consume')"
                                         :class="{ active: $store.app.surplusMode === 'consume' }"
-                                        style="flex:1; text-align:center;" data-t="pocket">Pocket</div>
-                                    <div class="pill" id="surplusMatch" @click="setSurplusMode('match')"
+                                        data-t="pocket">Pocket</button>
+                                    <button type="button" class="pill pill-equal" id="surplusMatch" onclick="setSurplusMode('match')"
                                         :class="{ active: $store.app.surplusMode === 'match' }"
-                                        style="flex:1; text-align:center;" data-t="match">Match</div>
+                                        data-t="match">Match</button>
                                 </div>
-                                <div id="surplusDescText" class="card-sub" data-t="surplusDescMatch"
-                                    style="margin-top:4px; text-align:right; font-size:0.65rem;">Sells S&P 500 to match
+                                <div id="surplusDescText" class="card-sub surplus-desc" data-t="surplusDescMatch">Sells S&P 500 to match
                                     rent surplus cashflow</div>
                             </div>
                         </div>
@@ -383,12 +378,12 @@
                     <div class="card-row"><span class="card-lbl" data-t="interest">Interest (Base)</span> <span class="card-val"
                             id="vInt">Fixed</span></div>
                     <div class="pills" id="pInt" x-data>
-                        <div class="pill" onclick="tgl('Int',true)" :class="{ active: $store.app.histInt }" data-t="hist">Hist</div>
-                        <div class="pill" onclick="tgl('Int',false)" :class="{ active: !$store.app.histInt }" data-t="fixed">Fixed</div>
+                        <button type="button" class="pill" onclick="tgl('Int',true)" :class="{ active: $store.app.histInt }" data-t="hist">Hist</button>
+                        <button type="button" class="pill" onclick="tgl('Int',false)" :class="{ active: !$store.app.histInt }" data-t="fixed">Fixed</button>
                     </div>
                     <div class="input-box show" id="bInt" x-data x-show="!$store.app.histInt">
                         <input type="range" id="sInt" min="1" max="8" step="0.25" value="4.25" oninput="syncPrime()">
-                        <div style="font-size:0.65rem; color:#64748b; margin-top:4px;" data-t="affectsPrime">*Affects Prime Rate (BoI + 1.5%)
+                        <div class="input-note" data-t="affectsPrime">*Affects Prime Rate (BoI + 1.5%)
                         </div>
                     </div>
                 </div>
@@ -397,16 +392,16 @@
                     <div class="card-row"><span class="card-lbl" data-t="inflation">Inflation (CPI)</span> <span class="card-val"
                             id="vInf">Fixed</span></div>
                     <div class="pills" id="pInf">
-                        <div class="pill" onclick="tgl('Inf',true)" :class="{ active: $store.app.histInf }" data-t="hist">Hist</div>
-                        <div class="pill" onclick="tgl('Inf',false)" :class="{ active: !$store.app.histInf }" data-t="fixed">Fixed</div>
+                        <button type="button" class="pill" onclick="tgl('Inf',true)" :class="{ active: $store.app.histInf }" data-t="hist">Hist</button>
+                        <button type="button" class="pill" onclick="tgl('Inf',false)" :class="{ active: !$store.app.histInf }" data-t="fixed">Fixed</button>
                     </div>
                     <div class="input-box show" id="bInf" x-show="!$store.app.histInf">
                         <input type="range" id="sInf" min="0" max="6" step="0.5" value="2.5"
                             oninput="updMeter(); runSim()">
                         <div class="meter" id="infMeter">
-                            <div class="meter-seg" style="background:#86efac"></div>
-                            <div class="meter-seg" style="background:#fcd34d"></div>
-                            <div class="meter-seg" style="background:#fca5a5"></div>
+                            <div class="meter-seg meter-low"></div>
+                            <div class="meter-seg meter-mid"></div>
+                            <div class="meter-seg meter-high"></div>
                         </div>
                     </div>
                 </div>
@@ -418,37 +413,37 @@
                     <input type="range" id="rDiscount" min="-10" max="10" step="1" value="1" oninput="runSim()">
                     <div class="card-sub" data-t="discountHint">Below market price (negative = overpay)</div>
 
-                    <div class="card-row" style="margin-top:8px;"><span class="card-lbl" data-t="buyCost">Buying Friction</span> <span class="card-val"
+                    <div class="card-row card-row-offset"><span class="card-lbl" data-t="buyCost">Buying Friction</span> <span class="card-val"
                             id="vBuyCost">2.0%</span></div>
                     <input type="range" id="rBuyCost" min="0" max="15" step="0.5" value="2.0" oninput="runSim()">
                     <div class="card-sub" data-t="buyCostHint">Entry costs (legal/registration; no purchase tax/broker)</div>
 
-                    <div class="card-row" style="margin-top:8px;"><span class="card-lbl" data-t="maintenance">Maint. & Vacancy</span> <span
+                    <div class="card-row card-row-offset"><span class="card-lbl" data-t="maintenance">Maint. & Vacancy</span> <span
                             class="card-val" id="vMaint">8%</span></div>
                     <input type="range" id="rMaint" min="0" max="30" step="1" value="8" oninput="runSim()">
                     <div class="card-sub" data-t="maintHint">% of Gross Rent lost annually</div>
 
-                    <div class="card-row" style="margin-top:8px;"><span class="card-lbl" data-t="sellCost">Selling Friction</span> <span
+                    <div class="card-row card-row-offset"><span class="card-lbl" data-t="sellCost">Selling Friction</span> <span
                             class="card-val" id="vSellCost">2.0%</span></div>
                     <input type="range" id="rSellCost" min="0" max="10" step="0.5" value="2.0" oninput="runSim()">
                     <div class="card-sub" data-t="sellCostHint">Agent & Lawyer at Exit</div>
                 </div>
 
                 <div class="section-title" data-t="advancedConfig">Advanced Configuration</div>
-                <div class="control-card" style="border-left:3px solid #8b5cf6">
+                <div class="control-card control-card-accent control-card-accent-advanced">
                     <div class="card-row"><span class="card-lbl" data-t="taxBasis">Taxation Basis</span> <span class="card-val"
                             id="vTaxMode">Real</span></div>
                     <div class="select-list" x-data>
-                        <div class="select-item" id="txReal" onclick="setTaxMode('real')"
+                        <button type="button" class="select-item" id="txReal" onclick="setTaxMode('real')"
                             :class="{ active: $store.app.taxMode === 'real' }">
                             <div class="radio"></div><span class="item-text" data-t="realVsInflation">Real (vs Inflation)</span>
-                        </div>
-                        <div class="select-item" id="txForex" onclick="setTaxMode('forex')"
+                        </button>
+                        <button type="button" class="select-item" id="txForex" onclick="setTaxMode('forex')"
                             :class="{ active: $store.app.taxMode === 'forex' }">
                             <div class="radio"></div><span class="item-text" data-t="nominalVsUsd">Nominal (vs USD)</span>
-                        </div>
+                        </button>
                     </div>
-                    <label class="chk-row" style="margin-top:8px;"><input type="checkbox" id="cTaxSP" checked
+                    <label class="chk-row chk-row-offset"><input type="checkbox" id="cTaxSP" checked
                             onchange="runSim()"> <span data-t="applyTaxSP">S&P Path: 25% Capital Gains</span></label>
                     <label class="chk-row"><input type="checkbox" id="cPurchaseTax" checked
                             onchange="runSim()"> <span data-t="includePurchaseTax">Include Purchase Tax</span></label>
@@ -462,38 +457,67 @@
         </div>
 
         <div class="main">
+            <section class="decision-summary" aria-labelledby="decisionTitle">
+                <div class="decision-copy">
+                    <div class="section-title section-title-inline" id="decisionTitle" data-t="decisionSummary">Decision Summary</div>
+                    <h2 id="decisionWinner">Run the simulation to compare paths</h2>
+                    <p id="decisionReason" class="decision-reason">Results update as assumptions change.</p>
+                </div>
+                <div class="decision-metrics" aria-label="Decision metrics">
+                    <div class="decision-metric highlight">
+                        <span class="metric-label" data-t="finalValueDelta">Final Value Delta</span>
+                        <span class="metric-value" id="decisionDelta">0</span>
+                    </div>
+                    <div class="decision-metric">
+                        <span class="metric-label" data-t="cagrDelta">CAGR Delta</span>
+                        <span class="metric-value" id="decisionCagrDelta">0%</span>
+                    </div>
+                    <div class="decision-metric">
+                        <span class="metric-label" data-t="horizon">Horizon</span>
+                        <span class="metric-value" id="decisionHorizon">0y</span>
+                    </div>
+                    <div class="decision-metric">
+                        <span class="metric-label" data-t="yearsToPosCF">Years to +CF</span>
+                        <span class="metric-value" id="decisionCashflow">--</span>
+                    </div>
+                </div>
+            </section>
+
             <div class="kpi-grid">
-                <div class="kpi-box kpi-re">
-                    <div class="kpi-num" style="color:var(--success)" id="kRECagr">0%</div>
+                <div class="kpi-box kpi-box-primary kpi-re">
+                    <div class="kpi-num text-success" id="kRECagr">0%</div>
                     <div class="kpi-lbl" data-t="reAnnualRoi">RE Annual ROI</div>
                 </div>
-                <div class="kpi-box kpi-sp">
-                    <div class="kpi-num" style="color:var(--primary)" id="kSPCagr">0%</div>
+                <div class="kpi-box kpi-box-primary kpi-sp">
+                    <div class="kpi-num text-primary" id="kSPCagr">0%</div>
                     <div class="kpi-lbl" data-t="spAnnualRoi">S&P Annual ROI</div>
                 </div>
                 <div class="kpi-box">
-                    <div class="kpi-num" style="color:#64748b" id="kDiff">0</div>
+                    <div class="kpi-num text-muted-strong" id="kDiff">0</div>
                     <div class="kpi-lbl" data-t="roiDiff">ROI Difference</div>
                 </div>
                 <div class="kpi-box kpi-re-border">
-                    <div class="kpi-num" style="color:var(--success)" id="kRE">0</div>
+                    <div class="kpi-num text-success" id="kRE">0</div>
                     <div class="kpi-lbl" data-t="reNet">Real Estate Net</div>
                 </div>
                 <div class="kpi-box kpi-sp-border">
-                    <div class="kpi-num" style="color:var(--primary)" id="kSP">0</div>
+                    <div class="kpi-num text-primary" id="kSP">0</div>
                     <div class="kpi-lbl" data-t="spNet">S&P 500 Net</div>
                 </div>
                 <div class="kpi-box kpi-bad">
-                    <div class="kpi-num wrap" style="color:#e11d48" id="kInt">0</div>
+                    <div class="kpi-num wrap text-danger-strong" id="kInt">0</div>
                     <div class="kpi-lbl" data-t="totalInterest">Interest Paid</div>
                 </div>
                 <div class="kpi-box kpi-good">
-                    <div class="kpi-num" style="color:#15803d" id="kRent">0</div>
+                    <div class="kpi-num text-success-strong" id="kRent">0</div>
                     <div class="kpi-lbl" data-t="rentIncome">Rent Collected</div>
                 </div>
             </div>
 
-            <div class="inline-summary" style="margin-top:0; margin-bottom:8px;">
+            <section class="detail-summary" aria-labelledby="dealDetailsTitle">
+                <div class="detail-summary-head">
+                    <div class="section-title section-title-inline" id="dealDetailsTitle" data-t="dealDetails">Deal Details</div>
+                </div>
                 <div class="inline-spec">
                     <span class="inline-label" data-t="asset">Asset Price</span>
                     <span class="inline-value" id="valAsset">1.8M</span>
@@ -537,20 +561,20 @@
                     <span class="inline-label" data-t="earlyRepayPenalty">Early Repay Penalty</span>
                     <span class="inline-value" id="kEarlyRepay">0</span>
                 </div>
-            </div>
+            </section>
 
-            <div class="charts-warning" id="chartsWarn" style="display:none;" data-t="mixWarning">Mix must total 100% of mortgage to view
+            <div class="charts-warning hidden" id="chartsWarn" data-t="mixWarning">Mix must total 100% of mortgage to view
                 charts</div>
             <div class="charts-container" id="chartsContainer">
                 <div class="chart-wrapper">
                     <div class="chart-title" data-t="wealthChart">Net Wealth Accumulation</div>
-                    <div class="chart-canvas-box">
+                    <div class="chart-canvas-frame">
                         <canvas id="wealthChart"></canvas>
                     </div>
                 </div>
                 <div class="chart-wrapper">
                     <div class="chart-title" data-t="flowChart">Monthly Cashflow (Revenue vs Cost)</div>
-                    <div class="chart-canvas-box">
+                    <div class="chart-canvas-frame">
                         <canvas id="flowChart"></canvas>
                     </div>
                 </div>

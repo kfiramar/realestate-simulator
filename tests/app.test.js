@@ -39,6 +39,10 @@ eval(prepayCode);
 describe('App Logic: UI Interaction', () => {
     
     beforeEach(() => {
+        window.localStorage.clear();
+        document.documentElement.lang = 'en';
+        document.documentElement.dir = 'ltr';
+        document.body.className = '';
         // Setup Minimal DOM required for app.js
         document.body.innerHTML = `
             <input id="inpEquity" value="400000">
@@ -95,16 +99,16 @@ describe('App Logic: UI Interaction', () => {
             
             <!-- Surplus Pills -->
             <div id="surplusPills">
-                <div id="surplusConsume" class="pill active"></div>
-                <div id="surplusMatch" class="pill"></div>
-                <div id="surplusInvest" class="pill"></div>
+                <button type="button" id="surplusConsume" class="pill active"></button>
+                <button type="button" id="surplusMatch" class="pill"></button>
+                <button type="button" id="surplusInvest" class="pill"></button>
             </div>
             <div id="surplusDesc"></div>
             
             <!-- Repay Method Toggle -->
             <div id="pRepayMethod">
-                <div id="repaySpitzer" class="pill active"></div>
-                <div id="repayEqualPrincipal" class="pill"></div>
+                <button type="button" id="repaySpitzer" class="pill active"></button>
+                <button type="button" id="repayEqualPrincipal" class="pill"></button>
             </div>
             <div id="surplusDescText"></div>
             
@@ -114,7 +118,7 @@ describe('App Logic: UI Interaction', () => {
             <!-- Advanced Term Mode -->
             <div id="advancedTermBox" style="display:none"></div>
             <div id="basicTermBox"></div>
-            <div id="btnAdvancedTerm"></div>
+            <button type="button" id="btnAdvancedTerm"></button>
             
             <!-- Credit Inputs -->
             <input id="creditScore" value="750">
@@ -123,6 +127,12 @@ describe('App Logic: UI Interaction', () => {
             <div id="creditWarn"></div>
 
             <!-- Outputs -->
+            <div id="decisionWinner"></div>
+            <div id="decisionReason"></div>
+            <div id="decisionDelta"></div>
+            <div id="decisionCagrDelta"></div>
+            <div id="decisionHorizon"></div>
+            <div id="decisionCashflow"></div>
             <div id="dDown"></div>
             <div id="dDur"></div>
             <div id="dHor"></div>
@@ -165,8 +175,8 @@ describe('App Logic: UI Interaction', () => {
             <div id="bHor"></div>
             
             <div id="infMeter"><div></div><div></div><div></div></div>
-            <div id="txReal"></div>
-            <div id="txForex"></div>
+            <button type="button" id="txReal"></button>
+            <button type="button" id="txForex"></button>
             
             <!-- Sweet Spots -->
             <div id="spotDown"></div>
@@ -183,11 +193,11 @@ describe('App Logic: UI Interaction', () => {
             <div id="vInt"></div><input id="bInt">
             <div id="vInf"></div><input id="bInf">
             <div id="vYld"></div><input id="bYld">
-            <div id="pSP"><div></div><div></div></div>
-            <div id="pApp"><div></div><div></div></div>
-            <div id="pInt"><div></div><div></div></div>
-            <div id="pInf"><div></div><div></div></div>
-            <div id="pYld"><div></div><div></div></div>
+            <div id="pSP"><button type="button"></button><button type="button"></button></div>
+            <div id="pApp"><button type="button"></button><button type="button"></button></div>
+            <div id="pInt"><button type="button"></button><button type="button"></button></div>
+            <div id="pInf"><button type="button"></button><button type="button"></button></div>
+            <div id="pYld"><button type="button"></button><button type="button"></button></div>
         `;
         
         // Initialize App - use require (Babel transpiles ESM to CommonJS)
@@ -233,6 +243,51 @@ describe('App Logic: UI Interaction', () => {
         const kRE = document.getElementById('kRE').innerText;
         expect(kRE.length).toBeGreaterThan(0);
     });
+
+    test('runSim populates decision summary', () => {
+        window.runSim();
+
+        expect(document.getElementById('decisionWinner').textContent).toMatch(/Real Estate|S&P 500/);
+        expect(document.getElementById('decisionReason').textContent).toContain('after');
+        expect(document.getElementById('decisionDelta').textContent).toContain('₪');
+        expect(document.getElementById('decisionCagrDelta').textContent).toContain('pp');
+        expect(document.getElementById('decisionHorizon').textContent).toContain('Y');
+        expect(document.getElementById('decisionCashflow').textContent.length).toBeGreaterThan(0);
+    });
+
+    test('runSim decision summary handles S&P winner direction', () => {
+        document.getElementById('sSP').value = '15';
+        document.getElementById('sApp').value = '0';
+        document.getElementById('sYld').value = '1.5';
+        window.runSim();
+
+        expect(document.getElementById('decisionWinner').textContent).toContain('S&P 500');
+        expect(document.getElementById('decisionReason').textContent).toContain('Real Estate');
+        expect(document.getElementById('decisionDelta').textContent).toContain('₪');
+    });
+
+    test('language and dark-mode controls update summary and document state', () => {
+        window.runSim();
+        window.toggleLang();
+
+        expect(document.documentElement.lang).toBe('he');
+        expect(document.documentElement.dir).toBe('rtl');
+        expect(document.body.classList.contains('rtl')).toBe(true);
+        expect(document.getElementById('decisionWinner').textContent).toMatch(/נדל"ן|S&P 500/);
+
+        window.toggleDarkMode();
+        expect(document.body.classList.contains('dark')).toBe(true);
+    });
+
+    test('toggle groups expose accessible pressed state', () => {
+        window.setSurplusMode('invest');
+        expect(document.getElementById('surplusInvest').getAttribute('aria-pressed')).toBe('true');
+        expect(document.getElementById('surplusConsume').getAttribute('aria-pressed')).toBe('false');
+
+        window.setTaxMode('forex');
+        expect(document.getElementById('txForex').getAttribute('aria-pressed')).toBe('true');
+        expect(document.getElementById('txReal').getAttribute('aria-pressed')).toBe('false');
+    });
     
     test('Scenario Buttons Toggle Classes', () => {
         window.applyScenario('bear');
@@ -263,5 +318,38 @@ describe('App Logic: UI Interaction', () => {
         
         expect(document.getElementById('surplusMatch').classList.contains('active')).toBe(true);
         expect(document.getElementById('surplusInvest').classList.contains('active')).toBe(false);
+    });
+});
+
+describe('Static UI markup semantics', () => {
+    const html = fs.readFileSync(path.resolve(__dirname, '../src/index.html'), 'utf8');
+
+    test('targeted clickable controls use native buttons', () => {
+        document.body.innerHTML = html;
+        ['scenBear', 'scenBase', 'scenBull', 'btnAdvancedTerm', 'txReal', 'txForex'].forEach(id => {
+            expect(document.getElementById(id).tagName).toBe('BUTTON');
+            expect(document.getElementById(id).getAttribute('type')).toBe('button');
+        });
+        document.querySelectorAll('.scen-btn, .pill, .select-item, .lock-toggle, .prepay-header').forEach(el => {
+            expect(el.tagName).toBe('BUTTON');
+        });
+    });
+
+    test('touched markup avoids static presentation styles and dark CSS avoids style-substring selectors', () => {
+        document.body.innerHTML = html;
+        const allowedInlineIds = new Set([
+            'barLev',
+            'spotDown',
+            'spotDur',
+            'spotHor',
+            'wealthChart',
+            'flowChart',
+        ]);
+        document.querySelectorAll('[style]').forEach(el => {
+            expect(allowedInlineIds.has(el.id)).toBe(true);
+        });
+
+        const css = fs.readFileSync(path.resolve(__dirname, '../src/styles.css'), 'utf8');
+        expect(css).not.toMatch(/\[style\*=/);
     });
 });

@@ -7,7 +7,7 @@ const $ = id => document.getElementById(id);
 const $pct = id => parseFloat($(id)?.value || 0) / 100;
 const $int = id => parseInt($(id)?.value || 0);
 const $pill = (id, isFirst) => { const p = $(id); if (p) { p.children[0]?.classList.toggle('active', isFirst); p.children[1]?.classList.toggle('active', !isFirst); } };
-const $ltr = txt => lang === 'he' ? `<span style="direction:ltr;display:inline-block">${txt}</span>` : txt;
+const $ltr = txt => lang === 'he' ? `<span class="dir-ltr-inline">${txt}</span>` : txt;
 const getMix = () => ({ prime: $int('pctPrime'), kalats: $int('pctKalats'), katz: $int('pctKatz'), malatz: $int('pctMalatz'), matz: $int('pctMatz') });
 const getRates = () => ({ prime: $pct('ratePrime'), kalats: $pct('rateKalats'), katz: $pct('rateKatz'), malatz: $pct('rateMalatz'), matz: $pct('rateMatz') });
 
@@ -49,9 +49,51 @@ syncState();
 
 const cfg = Object.fromEntries(['SP','App','Int','Yld','Inf'].map(k => [k, { is: false, b: 'b'+k, s: 's'+k, v: 'v'+k, p: 'p'+k }]));
 
+const setPressed = (id, active) => $(id)?.setAttribute('aria-pressed', active ? 'true' : 'false');
+const setExpanded = (id, expanded) => $(id)?.setAttribute('aria-expanded', expanded ? 'true' : 'false');
+const setPairPressed = (id, firstActive) => {
+    const p = $(id);
+    if (!p) return;
+    p.children[0]?.setAttribute('aria-pressed', firstActive ? 'true' : 'false');
+    p.children[1]?.setAttribute('aria-pressed', firstActive ? 'false' : 'true');
+};
+const setActivePressed = ids => ids.forEach(id => setPressed(id, $(id)?.classList.contains('active')));
+
+function syncAccessibilityState() {
+    setPairPressed('pHor', horMode === 'auto');
+    setPairPressed('pGlobal', !!S.get('globalHistMode'));
+    setPairPressed('pSP', !!S.get('histSP'));
+    setPairPressed('pApp', !!S.get('histApp'));
+    setPairPressed('pInt', !!S.get('histInt'));
+    setPairPressed('pInf', !!S.get('histInf'));
+    setPairPressed('pYld', !!S.get('histYld'));
+    setPressed('btnCurr', mode === 'currency');
+    setPressed('btnPct', mode === 'percent');
+
+    setPressed('lockDownBtn', !!lockDown);
+    setPressed('lockTermBtn', !!lockTerm);
+    setPressed('lockHorBtn', !!lockHor);
+    setPressed('btnAdvancedTerm', !!advancedTermMode);
+    setExpanded('btnAdvancedTerm', !!advancedTermMode);
+    setExpanded('prepayHeader', !!S.get('prepayExpanded'));
+    setPressed('rateToggleBtn', !!rateEditMode);
+
+    setPressed('surplusConsume', surplusMode === 'consume');
+    setPressed('surplusMatch', surplusMode === 'match');
+    setPressed('surplusInvest', surplusMode === 'invest');
+    setPressed('repaySpitzer', repayMethod === 'spitzer');
+    setPressed('repayEqualPrincipal', repayMethod === 'equalPrincipal');
+    setPressed('txReal', taxMode === 'real');
+    setPressed('txForex', taxMode === 'forex');
+    setPressed('optRoi', optimizeMode === 'roi');
+    setPressed('optOutperf', optimizeMode === 'outperform');
+    setActivePressed(['scenBear', 'scenBase', 'scenBull']);
+}
+
 function setMode(m, opts = {}) {
     setState('mode', m);
     $('equityBox')?.classList.toggle('show', m === 'currency');
+    syncAccessibilityState();
     if (!opts.skipSim) runSim();
 }
 function tgl(k, h, opts = {}) {
@@ -60,6 +102,7 @@ function tgl(k, h, opts = {}) {
     $pill(cfg[k].p, h);
     $(cfg[k].b)?.classList.toggle('show', !h);
     if (k === 'Inf') updMeter();
+    syncAccessibilityState();
     if (!opts.skipSim) runSim();
 }
 function setGlobalMode(isHist, opts = {}) {
@@ -67,12 +110,14 @@ function setGlobalMode(isHist, opts = {}) {
     $pill('pGlobal', isHist);
     $('scenBox')?.classList.toggle('show', !isHist);
     for (let k in cfg) { tgl(k, isHist, opts); }
+    syncAccessibilityState();
 }
 function applyScenario(type, opts = {}) {
     const s = SCENARIOS[type];
     ['SP','App','Int','Inf','Yld'].forEach(k => $('s' + k).value = s[k.toLowerCase()]);
     ['bear','base','bull'].forEach(t => $('scen' + t.charAt(0).toUpperCase() + t.slice(1))?.classList.toggle('active', type === t));
     refreshRatesForProfile(); updateRateLabels(); updateCreditUI(); applyLtvCaps(); updMeter();
+    syncAccessibilityState();
     if (!opts.skipSim) runSim();
 }
 
@@ -109,7 +154,7 @@ function updateCreditUI() {
     const tier = getCreditTier(creditScore), warnEl = $('creditWarn');
     $('creditScoreVal')?.innerText && ($('creditScoreVal').innerText = tier.range[0] + '-' + tier.range[1]);
     $('creditTierLabel')?.innerText && ($('creditTierLabel').innerText = `Risk Tier: ${tier.tier}`);
-    if (warnEl) { warnEl.style.display = tier.maxLTV === 0 ? 'block' : 'none'; if (tier.maxLTV === 0) warnEl.innerText = 'Application rejected: score below 660'; }
+    if (warnEl) { warnEl.classList.toggle('hidden', tier.maxLTV !== 0); if (tier.maxLTV === 0) warnEl.innerText = 'Application rejected: score below 660'; }
 }
 
 function refreshRatesForProfile() {
@@ -127,6 +172,7 @@ function tglHor(isAuto) {
     $pill('pHor', isAuto);
     $('bHor')?.classList.toggle('show', !isAuto);
     if (isAuto) { setState('lockHor', true); }
+    syncAccessibilityState();
     runSim();
 }
 
@@ -135,6 +181,7 @@ function setTaxMode(m) {
     $('txReal').classList.toggle('active', m === 'real');
     $('txForex').classList.toggle('active', m === 'forex');
     $('vTaxMode')?.innerText && ($('vTaxMode').innerText = m === 'real' ? 'Real' : 'Nominal');
+    syncAccessibilityState();
     runSim();
 }
 function updateLockUI() {
@@ -142,6 +189,7 @@ function updateLockUI() {
     Object.entries(locks).forEach(([k, v]) => { const el = $('lock' + k + 'Btn'); if (el) { el.classList.toggle('locked', v); el.innerText = v ? t('locked') : t('free'); } });
     const summaryEl = $('optModeLabel');
     if (summaryEl) summaryEl.innerText = Object.entries(locks).filter(([,v]) => v).map(([k]) => k === 'Hor' ? 'Horizon' : k).join(' & ') || t('free');
+    syncAccessibilityState();
 }
 function toggleLock(target) {
     const map = { down: ['lockDown', lockDown], term: ['lockTerm', lockTerm], hor: ['lockHor', lockHor] };
@@ -171,9 +219,10 @@ function syncTrackTermsToMain() {
 
 function toggleAdvancedTerms() {
     setState('advancedTermMode', !advancedTermMode);
-    $('advancedTermBox').style.display = advancedTermMode ? 'block' : 'none';
-    $('basicTermBox').style.display = advancedTermMode ? 'none' : 'block';
+    $('advancedTermBox')?.classList.toggle('hidden', !advancedTermMode);
+    $('basicTermBox')?.classList.toggle('hidden', advancedTermMode);
     $('btnAdvancedTerm')?.classList.toggle('active', advancedTermMode);
+    syncAccessibilityState();
     syncTrackTermsToMain();
     runSim();
 }
@@ -185,6 +234,39 @@ function updMeter() {
 function fmt(v) { return Math.abs(v) >= 1000000 ? (v / 1000000).toFixed(2) + 'M' : Math.abs(v) >= 1000 ? (v / 1000).toFixed(0) + 'k' : v.toFixed(0); }
 function fmtNum(v) { return v.toLocaleString('en-US', { maximumFractionDigits: 0 }); }
 function fmtVal(v) { return mode === 'percent' ? v.toFixed(1) + '%' : fmt(v) + ' ₪'; }
+
+function formatCashflowYears(firstPosMonth) {
+    if (firstPosMonth === null || firstPosMonth === undefined) return t('never');
+    return (firstPosMonth / 12).toFixed(1) + t('ySuffix');
+}
+
+function updateDecisionSummary(res, diff, params) {
+    const absDiff = Math.abs(diff);
+    const winnerIsRE = diff >= 0;
+    const loserName = winnerIsRE ? t('sp500') : t('realEstate');
+    const winnerName = winnerIsRE ? t('realEstate') : t('sp500');
+    const cagrDelta = Math.abs(res.cagrRE - res.cagrSP);
+    const horizonYears = params?.simHorizon || 0;
+    const cashflowText = formatCashflowYears(res.firstPosMonth);
+
+    const winnerEl = $('decisionWinner');
+    const reasonEl = $('decisionReason');
+    const deltaEl = $('decisionDelta');
+    const cagrEl = $('decisionCagrDelta');
+    const horizonEl = $('decisionHorizon');
+    const cashflowEl = $('decisionCashflow');
+
+    if (winnerEl) winnerEl.textContent = `${winnerName} ${t('decisionLeads')}`;
+    if (reasonEl) {
+        reasonEl.textContent = lang === 'he'
+            ? `${winnerName} מוביל על ${loserName} ב-${fmt(absDiff)} ₪ אחרי ${horizonYears} ${t('years')}, עם פער תשואה שנתית של ${cagrDelta.toFixed(2)} נקודות אחוז.`
+            : `${winnerName} leads ${loserName} by ${fmt(absDiff)} ₪ after ${horizonYears} ${t('years')}, with a ${cagrDelta.toFixed(2)} percentage-point CAGR gap.`;
+    }
+    if (deltaEl) deltaEl.textContent = `${fmt(absDiff)} ₪`;
+    if (cagrEl) cagrEl.textContent = `${cagrDelta.toFixed(2)} pp`;
+    if (horizonEl) horizonEl.textContent = `${horizonYears}${t('ySuffix')}`;
+    if (cashflowEl) cashflowEl.textContent = cashflowText;
+}
 
 function updateSliderLabels() {
     Object.entries({Trade: 1, Mer: 2, Discount: 0, BuyCost: 1, Maint: 0, SellCost: 1}).forEach(([k, dec]) => $('v' + k).innerText = parseFloat($('r' + k).value).toFixed(dec) + '%');
@@ -225,7 +307,7 @@ function updateDealDisplay(eq, downPct, initialLoan) {
         equitySplit.innerHTML = `↳ ${fmt(downPayment)} ₪ ${t('downPayment')} + ${fmt(entryCosts)} ₪ ${t('entryCosts')}`;
     }
     
-    TRACKS.forEach(track => { const pct = parseFloat($('pct'+track)?.value) || 0, el = $('disp'+track), amt = effectiveLoan * pct / 100; if (el) el.innerHTML = `${pct}%<br><span style="font-size:0.55rem;color:#64748b;font-weight:400">₪${fmt(amt)}</span>`; });
+    TRACKS.forEach(track => { const pct = parseFloat($('pct'+track)?.value) || 0, el = $('disp'+track), amt = effectiveLoan * pct / 100; if (el) el.innerHTML = `${pct}%<br><span class="mix-amount">₪${fmt(amt)}</span>`; });
     return { assetPriceStart, purchaseTax };
 }
 
@@ -248,7 +330,7 @@ function syncMixInput(track) {
 
 function showMaxTooltip(el, maxVal) {
     let tip = $('maxTip');
-    if (!tip) { tip = document.createElement('div'); tip.id = 'maxTip'; tip.innerHTML = '<span></span><div style="position:absolute;left:50%;bottom:-4px;transform:translateX(-50%);width:0;height:0;border-left:5px solid transparent;border-right:5px solid transparent;border-top:5px solid #ef4444;"></div>'; tip.style.cssText = 'position:fixed;background:#ef4444;color:#fff;padding:3px 6px;border-radius:4px;font-size:0.65rem;font-weight:500;z-index:999;pointer-events:none;box-shadow:0 1px 4px rgba(0,0,0,0.2);transform:translateX(-50%);transition:opacity 0.2s;'; document.body.appendChild(tip); }
+    if (!tip) { tip = document.createElement('div'); tip.id = 'maxTip'; tip.className = 'max-tooltip'; tip.innerHTML = '<span></span><div class="max-tooltip-caret"></div>'; document.body.appendChild(tip); }
     tip.querySelector('span').textContent = '⚠️ Max 100%';
     const rect = el.getBoundingClientRect();
     Object.assign(tip.style, { left: (rect.left + (maxVal / 100) * rect.width) + 'px', top: (rect.top - 28) + 'px', opacity: '1', display: 'block' });
@@ -272,27 +354,30 @@ function checkMix() {
     const sum = vals.reduce((a, b) => a + b, 0), fixedOk = (k + z) >= 33;
     const el = $('valMixSum');
     el.innerText = sum + "%";
-    el.style.display = sum === 100 ? 'none' : 'block';
-    el.style.color = sum === 100 ? '#16a34a' : '#ef4444';
+    el.classList.toggle('hidden', sum === 100);
+    el.classList.toggle('mix-sum-invalid', sum !== 100);
     
-    $('mixWarn')?.style && ($('mixWarn').style.display = sum === 100 ? 'none' : 'block');
+    $('mixWarn')?.classList.toggle('hidden', sum === 100);
     $('chartsContainer')?.classList.toggle('charts-dim', sum !== 100 || !fixedOk);
     const chartsWarn = $('chartsWarn'), msg = sum !== 100 ? 'Mix must total 100% of mortgage to view charts' : !fixedOk ? 'Min 33% fixed rate required (Kalatz/ Katz)' : '';
-    if (chartsWarn) { chartsWarn.textContent = msg; chartsWarn.style.display = msg ? 'block' : 'none'; }
+    if (chartsWarn) { chartsWarn.textContent = msg; chartsWarn.classList.toggle('hidden', !msg); }
     updateTrackTermEnabled();
     runSim();
 }
 
 function toggleRateEdit() {
     setState('rateEditMode', !rateEditMode);
-    TRACKS.forEach(track => { const lbl = $('lblRate' + track), inp = $('rate' + track); if (lbl) lbl.style.display = rateEditMode ? 'none' : 'block'; if (inp) inp.classList.toggle('show', rateEditMode); if (!rateEditMode && lbl && inp) lbl.innerText = parseFloat(inp.value).toFixed(2) + ((track === 'Katz' || track === 'Matz') ? '% ' + t('cpiSuffix') : '%'); });
+    TRACKS.forEach(track => { const lbl = $('lblRate' + track), inp = $('rate' + track); if (lbl) lbl.classList.toggle('hidden', rateEditMode); if (inp) inp.classList.toggle('show', rateEditMode); if (!rateEditMode && lbl && inp) lbl.innerText = parseFloat(inp.value).toFixed(2) + ((track === 'Katz' || track === 'Matz') ? '% ' + t('cpiSuffix') : '%'); });
+    syncAccessibilityState();
 }
 
 function togglePrepaySection() {
     const container = $('prepayContainer'), arrow = $('prepayArrow');
-    const isOpen = container?.style.display !== 'none';
-    if (container) container.style.display = isOpen ? 'none' : 'block';
-    if (arrow) arrow.textContent = isOpen ? '+' : '−';
+    const nextOpen = !S.get('prepayExpanded');
+    S.set('prepayExpanded', nextOpen);
+    if (container) container.classList.toggle('hidden', !nextOpen);
+    if (arrow) arrow.textContent = nextOpen ? '−' : '+';
+    syncAccessibilityState();
 }
 
 function getPrepayments() { return window.Prepayments?.getPrepayments() || []; }
@@ -308,11 +393,15 @@ function setSurplusMode(m, opts = {}) {
     ['consume', 'match', 'invest'].forEach(mode => $('surplus' + mode.charAt(0).toUpperCase() + mode.slice(1))?.classList.toggle('active', m === mode));
     const descEl = $('surplusDescText') || $('surplusDesc');
     if (descEl) descEl.innerText = t('surplusDesc' + m.charAt(0).toUpperCase() + m.slice(1));
+    syncAccessibilityState();
     if (!opts.skipSim) runSim();
 }
 
 function setRepayMethod(m) {
     setState('repayMethod', m);
+    $('repaySpitzer')?.classList.toggle('active', m === 'spitzer');
+    $('repayEqualPrincipal')?.classList.toggle('active', m === 'equalPrincipal');
+    syncAccessibilityState();
     runSim();
 }
 
@@ -320,6 +409,7 @@ function setOptimizeMode(m) {
     setState('optimizeMode', m);
     $('optRoi').classList.toggle('active', m === 'roi');
     $('optOutperf').classList.toggle('active', m === 'outperform');
+    syncAccessibilityState();
     updateSweetSpots();
 }
 
@@ -447,7 +537,9 @@ function updateKPIs(res, assetPriceStart, skipCharts, params) {
 
     const diff = lRE - lSP, winnerIsRE = diff >= 0, base = winnerIsRE ? lSP : lRE;
     $('kDiff').innerText = (base !== 0 ? (Math.abs(diff) / base) * 100 : 0).toFixed(1) + '%';
-    $('kDiff').style.color = winnerIsRE ? "var(--success)" : "var(--primary)";
+    $('kDiff').classList.remove('text-success', 'text-primary', 'text-muted-strong');
+    $('kDiff').classList.add(winnerIsRE ? 'text-success' : 'text-primary');
+    updateDecisionSummary(res, diff, params);
 
     $('kRECagr').innerText = res.cagrRE.toFixed(2) + '%';
     $('kSPCagr').innerText = res.cagrSP.toFixed(2) + '%';
@@ -497,7 +589,7 @@ function updateKPIs(res, assetPriceStart, skipCharts, params) {
     if (kEarlyRepay) kEarlyRepay.innerText = fmt(earlyRepayFees.total) + ' ₪';
 
     const posYears = res.firstPosMonth === null ? null : (res.firstPosMonth / 12);
-    $('valPosCF')?.innerText && ($('valPosCF').innerText = res.firstPosMonth === null ? 'Never' : posYears.toFixed(1) + 'y');
+    $('valPosCF')?.innerText && ($('valPosCF').innerText = formatCashflowYears(res.firstPosMonth));
 
     if (!skipCharts && series) {
         const entryCosts = (params.fees.purchaseTax || 0) + (assetPriceStart * (params.fees.buy || 0));
@@ -586,7 +678,10 @@ function bootstrap() {
     if (horMode === 'custom') { $pill('pHor', false); $('bHor').classList.add('show'); }
     checkMix();
     window.Prepayments?.renderPrepayments();
-    if (advancedTermMode) { $('advancedTermBox').style.display = 'block'; $('basicTermBox').style.display = 'none'; $('btnAdvancedTerm')?.classList.add('active'); TRACKS.forEach(t => showTermVal('term' + t + 'Val', $('term' + t)?.value)); }
+    $('advancedTermBox')?.classList.toggle('hidden', !advancedTermMode);
+    $('basicTermBox')?.classList.toggle('hidden', advancedTermMode);
+    if (advancedTermMode) { $('btnAdvancedTerm')?.classList.add('active'); TRACKS.forEach(t => showTermVal('term' + t + 'Val', $('term' + t)?.value)); }
+    syncAccessibilityState();
     S.set('bootstrapping', false);
     bootstrapping = false;
     runSim();
@@ -597,7 +692,7 @@ function updateRateLabels() {
 }
 
 function resetAll() { if (confirm('Reset all settings to defaults?')) { localStorage.removeItem(STORAGE_KEY); location.reload(); } }
-function toggleDarkMode() { document.body.classList.toggle('dark'); localStorage.setItem('darkMode', document.body.classList.contains('dark')); runSim({ skipSweetSpots: true }); }
+function toggleDarkMode() { document.body.classList.toggle('dark'); localStorage.setItem('darkMode', document.body.classList.contains('dark')); syncAccessibilityState(); runSim({ skipSweetSpots: true }); }
 function printResults() { window.print(); }
 
 Object.assign(window, {
