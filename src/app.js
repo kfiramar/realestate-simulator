@@ -11,7 +11,7 @@ const $ltr = txt => lang === 'he' ? `<span class="dir-ltr-inline">${txt}</span>`
 const getMix = () => ({ prime: $int('pctPrime'), kalats: $int('pctKalats'), katz: $int('pctKatz'), malatz: $int('pctMalatz'), matz: $int('pctMatz') });
 const getRates = () => ({ prime: $pct('ratePrime'), kalats: $pct('rateKalats'), katz: $pct('rateKatz'), malatz: $pct('rateMalatz'), matz: $pct('rateMatz') });
 
-let lang = window.i18n?.getLang() || 'en';
+let lang = window.i18n?.getLang() || 'he';
 
 function t(key) { return (T[lang] && T[lang][key]) || (T['en'] && T['en'][key]) || key; }
 
@@ -258,13 +258,15 @@ function updateDecisionSummary(res, diff, params) {
 
     if (winnerEl) winnerEl.textContent = `${winnerName} ${t('decisionLeads')}`;
     if (reasonEl) {
-        reasonEl.textContent = lang === 'he'
-            ? `${winnerName} מוביל על ${loserName} ב-${fmt(absDiff)} ₪ אחרי ${horizonYears} ${t('years')}, עם פער תשואה שנתית של ${cagrDelta.toFixed(2)} נקודות אחוז.`
-            : `${winnerName} leads ${loserName} by ${fmt(absDiff)} ₪ after ${horizonYears} ${t('years')}, with a ${cagrDelta.toFixed(2)} percentage-point CAGR gap.`;
+        if (lang === 'he') {
+            reasonEl.innerHTML = `${winnerName} מוביל על ${loserName} ב-${$ltr(`${fmt(absDiff)} ₪`)} אחרי ${$ltr(`${horizonYears}`)} ${t('years')}, עם פער תשואה שנתית של ${$ltr(cagrDelta.toFixed(2))} נקודות אחוז.`;
+        } else {
+            reasonEl.textContent = `${winnerName} leads ${loserName} by ${fmt(absDiff)} ₪ after ${horizonYears} ${t('years')}, with a ${cagrDelta.toFixed(2)} percentage-point CAGR gap.`;
+        }
     }
-    if (deltaEl) deltaEl.textContent = `${fmt(absDiff)} ₪`;
-    if (cagrEl) cagrEl.textContent = `${cagrDelta.toFixed(2)} pp`;
-    if (horizonEl) horizonEl.textContent = `${horizonYears}${t('ySuffix')}`;
+    if (deltaEl) deltaEl.innerHTML = $ltr(`${fmt(absDiff)} ₪`);
+    if (cagrEl) cagrEl.innerHTML = $ltr(`${cagrDelta.toFixed(2)} pp`);
+    if (horizonEl) horizonEl.innerHTML = $ltr(`${horizonYears}${t('ySuffix')}`);
     if (cashflowEl) cashflowEl.textContent = cashflowText;
 }
 

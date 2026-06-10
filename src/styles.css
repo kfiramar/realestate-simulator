@@ -117,6 +117,7 @@ select:focus-visible {
 
 .dir-ltr-inline {
     direction: ltr;
+    unicode-bidi: isolate;
     display: inline-block;
 }
 
@@ -495,6 +496,8 @@ select:focus-visible {
     font-family: monospace;
     font-weight: 800;
     color: #0f172a;
+    direction: ltr;
+    unicode-bidi: isolate;
 }
 
 .lev-bar-bg.compact {
@@ -1105,6 +1108,7 @@ input[type="number"] {
     font-weight: 800;
     color: #0f172a;
     direction: ltr;
+    unicode-bidi: isolate;
     overflow-wrap: anywhere;
 }
 
@@ -1651,7 +1655,28 @@ body.rtl .prepay-year-input,
 body.rtl input[type="number"] {
     direction: ltr;
     unicode-bidi: isolate;
-    text-align: left;
+}
+
+body.rtl .card-val,
+body.rtl .metric-value,
+body.rtl .inline-value,
+body.rtl .mix-pct-val,
+body.rtl .mix-rate-val,
+body.rtl .mix-rate-input,
+body.rtl .prepay-year-input,
+body.rtl input[type="number"] {
+    text-align: right;
+}
+
+body.rtl .kpi-num {
+    text-align: center;
+}
+
+body.rtl .decision-metrics,
+body.rtl .decision-metric,
+body.rtl .inline-spec,
+body.rtl .kpi-box {
+    direction: rtl;
 }
 
 body.rtl select {

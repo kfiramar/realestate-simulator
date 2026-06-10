@@ -21,7 +21,7 @@
     }
     
     const T = { en, he };
-    let lang = typeof localStorage !== 'undefined' ? (localStorage.getItem('lang') || 'en') : 'en';
+    let lang = typeof localStorage !== 'undefined' ? (localStorage.getItem('lang') || 'he') : 'he';
 
     function t(key) {
         return T[lang]?.[key] || T['en']?.[key] || key;
