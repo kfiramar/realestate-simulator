@@ -192,7 +192,12 @@ const he = {
     printShort: 'הדפסה',
     resetShort: 'איפוס',
     estimateEyebrow: 'תוצאת המודל',
-    maxMix: 'הקצאה מרבית: 100%'
+    maxMix: 'הקצאה מרבית: 100%',
+    assumptionsTitle: 'הנחות המודל',
+    assumptionsLead: 'עדכון העסקה, המימון והשוק. התוצאות מתעדכנות מיד.',
+    resultsOverview: 'השוואת מסלולי השקעה',
+    resultsOverviewLead: 'השוואה עקבית בין נכס ממונף לתיק השקעות פסיבי בשוק ההון.',
+    comparisonLegendLabel: 'מסלולי ההשקעה בהשוואה'
 };
 
 if (typeof module !== 'undefined' && module.exports) module.exports = he;

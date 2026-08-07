@@ -8,14 +8,14 @@
     <link rel="icon" type="image/png" href="./favicon.png">
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
-    <script src="./i18n/en.js?v=2026.08.07-7"></script>
-    <script src="./i18n/he.js?v=2026.08.07-7"></script>
-    <script src="./i18n/index.js?v=2026.08.07-7"></script>
-    <script src="./config/index.js?v=2026.08.07-7"></script>
-    <script src="./state/index.js?v=2026.08.07-7"></script>
-    <script src="./charts/index.js?v=2026.08.07-7"></script>
-    <script src="./prepayments/index.js?v=2026.08.07-7"></script>
-    <link rel="stylesheet" href="./styles.css?v=2026.08.07-7">
+    <script src="./i18n/en.js?v=2026.08.07-9"></script>
+    <script src="./i18n/he.js?v=2026.08.07-9"></script>
+    <script src="./i18n/index.js?v=2026.08.07-9"></script>
+    <script src="./config/index.js?v=2026.08.07-9"></script>
+    <script src="./state/index.js?v=2026.08.07-9"></script>
+    <script src="./charts/index.js?v=2026.08.07-9"></script>
+    <script src="./prepayments/index.js?v=2026.08.07-9"></script>
+    <link rel="stylesheet" href="./styles.css?v=2026.08.07-9">
 </head>
 
 <body class="loading">
@@ -39,7 +39,10 @@
             </div>
             <div class="util-btns">
                 <button type="button" class="util-btn util-lang" id="langToggle" onclick="toggleLang()" data-t-title="switchLanguage" data-t-aria="switchLanguage">EN</button>
-                <button type="button" class="util-btn" onclick="toggleDarkMode()" data-t-title="toggleDark" data-t-aria="toggleDark"><span data-t="themeShort">Theme</span></button>
+                <button type="button" class="util-btn util-theme" onclick="toggleDarkMode()" data-t-title="toggleDark" data-t-aria="toggleDark">
+                    <svg class="theme-glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 15.2A8.5 8.5 0 0 1 8.8 4a8.5 8.5 0 1 0 11.2 11.2Z"/></svg>
+                    <span data-t="themeShort">Theme</span>
+                </button>
                 <button type="button" class="util-btn util-print" onclick="printResults()" data-t-title="printResults" data-t-aria="printResults"><span data-t="printShort">Print</span></button>
                 <button type="button" class="util-btn util-reset" onclick="resetAll()" data-t-title="resetDefaults" data-t-aria="resetDefaults"><span data-t="resetShort">Reset</span></button>
             </div>
@@ -49,6 +52,10 @@
     <div class="layout">
         <div class="sidebar">
             <div class="sidebar-content" x-data>
+                <div class="panel-intro">
+                    <span class="panel-intro-kicker" data-t="assumptionsTitle">Model assumptions</span>
+                    <p data-t="assumptionsLead">Tune the deal, financing and market inputs. Results update immediately.</p>
+                </div>
 
                 <div class="equity-box" id="equityBox" x-show="$store.app.mode === 'currency'">
                     <div class="card-lbl equity-label" data-t="startingCash">Starting Cash</div>
@@ -457,6 +464,16 @@
         </div>
 
         <div class="main">
+            <div class="results-overview">
+                <div>
+                    <span class="results-overview-kicker" data-t="resultsOverview">Investment comparison</span>
+                    <p data-t="resultsOverviewLead">A like-for-like view of leveraged property and a passive market portfolio.</p>
+                </div>
+                <div class="strategy-legend" data-t-aria="comparisonLegendLabel">
+                    <span class="strategy-chip strategy-chip-re"><i aria-hidden="true"></i><span data-t="realEstate">Real Estate</span></span>
+                    <span class="strategy-chip strategy-chip-sp"><i aria-hidden="true"></i><span data-t="sp500">S&amp;P 500</span></span>
+                </div>
+            </div>
             <section class="decision-summary" aria-labelledby="decisionTitle">
                 <div class="decision-copy">
                     <div class="decision-eyebrow" data-t="estimateEyebrow">Modeled outcome</div>
@@ -605,8 +622,8 @@
         </button>
     </nav>
 
-    <script src="./logic.js?v=2026.08.07-7"></script>
-    <script src="./app.js?v=2026.08.07-7"></script>
+    <script src="./logic.js?v=2026.08.07-9"></script>
+    <script src="./app.js?v=2026.08.07-9"></script>
 </body>
 
 </html>
