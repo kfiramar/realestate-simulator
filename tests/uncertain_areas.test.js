@@ -170,12 +170,9 @@ describe('Uncertain Areas - Deep Verification', () => {
         });
     });
 
-    describe('3. Rent Tax Threshold with CPI Indexation', () => {
+    describe('3. Section 122 Flat Rent Tax Route', () => {
         
-        test('Tax threshold grows with CPI', () => {
-            // Base threshold is 5654 ILS
-            // With 3% CPI over 10 years, threshold should be ~7600
-            
+        test('flat 10% route is independent of the exemption threshold and CPI', () => {
             const paramsNoCpi = {
                 ...baseParams,
                 market: { ...baseParams.market, cpi: 0, rentYield: 0.05 },
@@ -190,15 +187,11 @@ describe('Uncertain Areas - Deep Verification', () => {
             const resultNoCpi = Logic.simulate(paramsNoCpi);
             const resultWithCpi = Logic.simulate(paramsWithCpi);
             
-            // With CPI, threshold is higher, so less rent is taxed
-            // This means more rent collected (less tax paid)
-            expect(resultWithCpi.totalRentCollected).toBeGreaterThan(resultNoCpi.totalRentCollected);
-            console.log('Rent collected (0% CPI):', resultNoCpi.totalRentCollected.toFixed(0));
-            console.log('Rent collected (3% CPI):', resultWithCpi.totalRentCollected.toFixed(0));
+            expect(resultWithCpi.totalRentTax).toBeCloseTo(resultNoCpi.totalRentTax, 6);
+            expect(resultWithCpi.totalRentCollected).toBeCloseTo(resultNoCpi.totalRentCollected, 6);
         });
 
-        test('Rent below threshold is not taxed', () => {
-            // With very low rent yield, rent should be below threshold
+        test('low gross rent is still taxed when the flat 10% route is selected', () => {
             const paramsLowRent = {
                 ...baseParams,
                 market: { ...baseParams.market, rentYield: 0.005 }, // 0.5% yield
@@ -213,8 +206,8 @@ describe('Uncertain Areas - Deep Verification', () => {
             const resultWithTax = Logic.simulate(paramsLowRent);
             const resultNoTax = Logic.simulate(paramsNoRentTax);
             
-            // If rent is below threshold, both should be equal
-            expect(resultWithTax.totalRentCollected).toBeCloseTo(resultNoTax.totalRentCollected, -2);
+            expect(resultWithTax.totalRentTax).toBeGreaterThan(0);
+            expect(resultNoTax.totalRentCollected - resultWithTax.totalRentCollected).toBeCloseTo(resultWithTax.totalRentTax, 6);
         });
 
         test('10% tax applies to rent above threshold', () => {

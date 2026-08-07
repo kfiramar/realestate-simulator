@@ -3,7 +3,7 @@
     const state = {
         mode: 'currency', exMode: 'hedged', taxMode: 'real', horMode: 'auto',
         lockDown: false, lockTerm: false, lockHor: true, buyerType: 'first',
-        advancedTermMode: false, bootstrapping: false, creditScore: 900,
+        advancedTermMode: false, bootstrapping: false,
         surplusMode: 'match', repayMethod: 'spitzer', optimizeMode: 'outperform',
         rateEditMode: false, prepayExpanded: false,
         globalHistMode: false, histSP: false, histApp: false, histInt: false, histYld: false, histInf: false

@@ -27,9 +27,9 @@
         const entryCostsFromEquity = $('cEntryCostsFromEquity')?.checked ?? false;
         const buyCostPct = $val('rBuyCost') / 100;
         const includePurchaseTax = $('cPurchaseTax')?.checked ?? true;
-        const isFirst = ($('buyerType')?.value || 'first') === 'first';
+        const usesSingleHomeRates = window.Logic?.qualifiesForSingleHomeRates?.($('buyerType')?.value || 'first') ?? true;
         const solved = entryCostsFromEquity && window.Logic?.solveAssetFromEquity
-            ? window.Logic.solveAssetFromEquity(eq, downPct, buyCostPct, isFirst, includePurchaseTax)
+            ? window.Logic.solveAssetFromEquity(eq, downPct, buyCostPct, usesSingleHomeRates, includePurchaseTax)
             : null;
         const loan = solved ? solved.loan : eq / downPct - eq;
         return loan * $val('pct' + TRACKS[trackId]) / 100;

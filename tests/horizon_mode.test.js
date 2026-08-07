@@ -158,10 +158,6 @@ describe('Horizon Mode: Auto vs Custom Consistency', () => {
             <div id="lblRateMalatz">4.66%</div>
             <div id="lblRateMatz">3.39% + CPI</div>
             
-            <div id="creditScoreVal">900</div>
-            <div id="creditTierLabel">Premium</div>
-            <div id="creditWarn" style="display:none;"></div>
-            <input id="creditScore" value="900">
             
             <canvas id="wealthChart"></canvas>
             <canvas id="flowChart"></canvas>

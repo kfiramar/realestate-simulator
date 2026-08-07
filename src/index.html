@@ -8,20 +8,26 @@
     <link rel="icon" type="image/png" href="./favicon.png">
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
-    <script src="./i18n/en.js"></script>
-    <script src="./i18n/he.js"></script>
-    <script src="./i18n/index.js"></script>
-    <script src="./config/index.js"></script>
-    <script src="./state/index.js"></script>
-    <script src="./charts/index.js"></script>
-    <script src="./prepayments/index.js"></script>
-    <link rel="stylesheet" href="./styles.css">
+    <script src="./i18n/en.js?v=2026.08.07-2"></script>
+    <script src="./i18n/he.js?v=2026.08.07-2"></script>
+    <script src="./i18n/index.js?v=2026.08.07-2"></script>
+    <script src="./config/index.js?v=2026.08.07-2"></script>
+    <script src="./state/index.js?v=2026.08.07-2"></script>
+    <script src="./charts/index.js?v=2026.08.07-2"></script>
+    <script src="./prepayments/index.js?v=2026.08.07-2"></script>
+    <link rel="stylesheet" href="./styles.css?v=2026.08.07-2">
 </head>
 
 <body class="loading">
 
     <header x-data>
-        <h1>Brickfolio <span class="version-badge">BETA</span></h1>
+        <div class="brand-lockup">
+            <span class="brand-mark" aria-hidden="true"><span></span><span></span><span></span></span>
+            <div class="brand-copy">
+                <h1>Brickfolio <span class="version-badge" data-t="modelBadge">ESTIMATE</span></h1>
+                <span class="brand-subtitle" data-t="brandSubtitle">Real estate vs. capital markets, honestly compared</span>
+            </div>
+        </div>
         <div class="header-controls">
             <div class="view-toggles">
                 <button type="button" class="toggle-btn" id="btnCurr"
@@ -32,10 +38,10 @@
                      @click="setMode('percent')" data-t="roi">% ROI</button>
             </div>
             <div class="util-btns">
-                <button type="button" class="util-btn" onclick="toggleLang()" title="עברית / English" aria-label="Switch language">🌐</button>
-                <button type="button" class="util-btn" onclick="toggleDarkMode()" title="Toggle dark mode" aria-label="Toggle dark mode">🌙</button>
-                <button type="button" class="util-btn" onclick="printResults()" title="Print results" aria-label="Print results">🖨️</button>
-                <button type="button" class="util-btn" onclick="resetAll()" title="Reset to defaults" aria-label="Reset to defaults">↺</button>
+                <button type="button" class="util-btn" onclick="toggleLang()" data-t-title="switchLanguage" data-t-aria="switchLanguage">🌐</button>
+                <button type="button" class="util-btn" onclick="toggleDarkMode()" data-t-title="toggleDark" data-t-aria="toggleDark">◐</button>
+                <button type="button" class="util-btn util-print" onclick="printResults()" data-t-title="printResults" data-t-aria="printResults">▣</button>
+                <button type="button" class="util-btn" onclick="resetAll()" data-t-title="resetDefaults" data-t-aria="resetDefaults">↺</button>
             </div>
         </div>
     </header>
@@ -87,6 +93,7 @@
                         <button type="button" class="rate-toggle-btn" id="rateToggleBtn" onclick="toggleRateEdit()" data-t="editRates">Edit Rates</button>
                         <span data-t="mixAllocation">Mix Allocation</span>
                     </div>
+                    <div class="card-sub rates-hint" data-t="ratesHint">Enter rates from a current bank offer; only Prime follows the Bank of Israel rate.</div>
 
                     <div class="mix-visual-bar" id="mixVisualBar">
                         <div class="mix-bar-seg track-prime mix-width-33"></div>
@@ -249,18 +256,6 @@
                             single term.</div>
                     </div>
 
-                    <div class="card-divider"></div>
-                    <div class="card-row card-row-spaced">
-                        <span class="card-lbl" data-t="creditScore">Credit Score</span>
-                        <span class="card-val" id="creditScoreVal">900-950</span>
-                    </div>
-                    <div class="range-wrapper">
-                        <input type="range" id="creditScore" min="650" max="950" step="50" value="900"
-                            oninput="setCreditScore(this.value)">
-                    </div>
-                    <div class="card-sub" id="creditTierLabel">Risk Tier: Standard</div>
-                    <div class="card-sub danger hidden" id="creditWarn">Application rejected: score below
-                        660</div>
                 </div>
 
                 <div class="control-card control-card-accent control-card-accent-secondary" x-data>
@@ -333,7 +328,7 @@
                                 value="3.0" oninput="runSim()"></div>
                         <label class="chk-row chk-row-spaced">
                             <input type="checkbox" id="cRentTax" checked onchange="runSim()">
-                            <span data-t="rentTax">Rent Tax (10% > 5.6k)</span>
+                            <span data-t="rentTax">10% route on gross residential rent</span>
                         </label>
                     </div>
                 </div>
@@ -451,6 +446,11 @@
                             onchange="runSim()"> <span data-t="entryCostsFromEquity">Deduct entry costs from equity</span></label>
                     <label class="chk-row"><input type="checkbox" id="cMasShevach" checked
                             onchange="runSim()"> <span data-t="applyMasShevach">Apply Mas Shevach</span></label>
+                    <label class="field-stack" for="inpEarlyRepayFee">
+                        <span class="card-lbl" data-t="earlyRepayQuote">Bank payoff fee quote</span>
+                        <span class="money-input"><span aria-hidden="true">₪</span><input type="number" id="inpEarlyRepayFee" min="0" step="1000" value="0" oninput="runSim()"></span>
+                    </label>
+                    <div class="card-sub" data-t="earlyRepayQuoteHint">Enter the fee from a current bank payoff statement; no fee is guessed automatically.</div>
                 </div>
                 <br><br>
             </div>
@@ -463,7 +463,7 @@
                     <h2 id="decisionWinner">Run the simulation to compare paths</h2>
                     <p id="decisionReason" class="decision-reason">Results update as assumptions change.</p>
                 </div>
-                <div class="decision-metrics" aria-label="Decision metrics">
+                <div class="decision-metrics" data-t-aria="decisionMetricsLabel">
                     <div class="decision-metric highlight">
                         <span class="metric-label" data-t="finalValueDelta">Final Value Delta</span>
                         <span class="metric-value" id="decisionDelta">0</span>
@@ -477,11 +477,24 @@
                         <span class="metric-value" id="decisionHorizon">0y</span>
                     </div>
                     <div class="decision-metric">
-                        <span class="metric-label" data-t="yearsToPosCF">Years to +CF</span>
+                        <span class="metric-label" data-t="sustainableCashflow">Sustainable +CF</span>
                         <span class="metric-value" id="decisionCashflow">--</span>
                     </div>
                 </div>
             </section>
+
+            <details class="methodology-card">
+                <summary>
+                    <span data-t="methodologyTitle">What this estimate includes</span>
+                    <span class="methodology-lead" data-t="methodologyLead">Transparent model assumptions — not financial, tax, or mortgage advice.</span>
+                </summary>
+                <div class="methodology-grid">
+                    <p data-t="methodologyTax"></p>
+                    <p data-t="methodologyRates"></p>
+                    <p data-t="methodologyCapitalGains"></p>
+                    <p data-t="methodologyReturns"></p>
+                </div>
+            </details>
 
             <div class="kpi-grid">
                 <div class="kpi-box kpi-box-primary kpi-re">
@@ -569,21 +582,30 @@
                 <div class="chart-wrapper">
                     <div class="chart-title" data-t="wealthChart">Net Wealth Accumulation</div>
                     <div class="chart-canvas-frame">
-                        <canvas id="wealthChart"></canvas>
+                        <canvas id="wealthChart" role="img" data-t-aria="wealthChartAria"></canvas>
                     </div>
                 </div>
                 <div class="chart-wrapper">
                     <div class="chart-title" data-t="flowChart">Monthly Cashflow (Revenue vs Cost)</div>
                     <div class="chart-canvas-frame">
-                        <canvas id="flowChart"></canvas>
+                        <canvas id="flowChart" role="img" data-t-aria="flowChartAria"></canvas>
                     </div>
                 </div>
             </div>
         </div>
     </div>
 
-    <script src="./logic.js"></script>
-    <script src="./app.js"></script>
+    <nav class="mobile-nav" data-t-aria="mobileNavigation">
+        <button type="button" id="mobileResults" class="mobile-nav-btn active" onclick="setMobilePanel('results')" aria-pressed="true">
+            <span aria-hidden="true">▥</span><span data-t="showResults">Results</span>
+        </button>
+        <button type="button" id="mobileAssumptions" class="mobile-nav-btn" onclick="setMobilePanel('assumptions')" aria-pressed="false">
+            <span aria-hidden="true">⚙</span><span data-t="showAssumptions">Assumptions</span>
+        </button>
+    </nav>
+
+    <script src="./logic.js?v=2026.08.07-2"></script>
+    <script src="./app.js?v=2026.08.07-2"></script>
 </body>
 
 </html>
