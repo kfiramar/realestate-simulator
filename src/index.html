@@ -8,21 +8,21 @@
     <link rel="icon" type="image/png" href="./favicon.png">
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
-    <script src="./i18n/en.js?v=2026.08.07-2"></script>
-    <script src="./i18n/he.js?v=2026.08.07-2"></script>
-    <script src="./i18n/index.js?v=2026.08.07-2"></script>
-    <script src="./config/index.js?v=2026.08.07-2"></script>
-    <script src="./state/index.js?v=2026.08.07-2"></script>
-    <script src="./charts/index.js?v=2026.08.07-2"></script>
-    <script src="./prepayments/index.js?v=2026.08.07-2"></script>
-    <link rel="stylesheet" href="./styles.css?v=2026.08.07-2">
+    <script src="./i18n/en.js?v=2026.08.07-7"></script>
+    <script src="./i18n/he.js?v=2026.08.07-7"></script>
+    <script src="./i18n/index.js?v=2026.08.07-7"></script>
+    <script src="./config/index.js?v=2026.08.07-7"></script>
+    <script src="./state/index.js?v=2026.08.07-7"></script>
+    <script src="./charts/index.js?v=2026.08.07-7"></script>
+    <script src="./prepayments/index.js?v=2026.08.07-7"></script>
+    <link rel="stylesheet" href="./styles.css?v=2026.08.07-7">
 </head>
 
 <body class="loading">
 
     <header x-data>
         <div class="brand-lockup">
-            <span class="brand-mark" aria-hidden="true"><span></span><span></span><span></span></span>
+            <span class="brand-mark" aria-hidden="true">B</span>
             <div class="brand-copy">
                 <h1>Brickfolio <span class="version-badge" data-t="modelBadge">ESTIMATE</span></h1>
                 <span class="brand-subtitle" data-t="brandSubtitle">Real estate vs. capital markets, honestly compared</span>
@@ -38,10 +38,10 @@
                      @click="setMode('percent')" data-t="roi">% ROI</button>
             </div>
             <div class="util-btns">
-                <button type="button" class="util-btn" onclick="toggleLang()" data-t-title="switchLanguage" data-t-aria="switchLanguage">🌐</button>
-                <button type="button" class="util-btn" onclick="toggleDarkMode()" data-t-title="toggleDark" data-t-aria="toggleDark">◐</button>
-                <button type="button" class="util-btn util-print" onclick="printResults()" data-t-title="printResults" data-t-aria="printResults">▣</button>
-                <button type="button" class="util-btn" onclick="resetAll()" data-t-title="resetDefaults" data-t-aria="resetDefaults">↺</button>
+                <button type="button" class="util-btn util-lang" id="langToggle" onclick="toggleLang()" data-t-title="switchLanguage" data-t-aria="switchLanguage">EN</button>
+                <button type="button" class="util-btn" onclick="toggleDarkMode()" data-t-title="toggleDark" data-t-aria="toggleDark"><span data-t="themeShort">Theme</span></button>
+                <button type="button" class="util-btn util-print" onclick="printResults()" data-t-title="printResults" data-t-aria="printResults"><span data-t="printShort">Print</span></button>
+                <button type="button" class="util-btn util-reset" onclick="resetAll()" data-t-title="resetDefaults" data-t-aria="resetDefaults"><span data-t="resetShort">Reset</span></button>
             </div>
         </div>
     </header>
@@ -82,12 +82,12 @@
                     <div class="card-row"><span class="card-lbl" data-t="mortgageMix">Mortgage Mix (Tamheel)</span> <span class="card-val mix-sum"
                             id="valMixSum">100%</span></div>
                     <div class="scenario-grid scenario-grid-spaced">
-                        <button type="button" class="scen-btn" onclick="applyTamheel('defaultEven')" data-t="tamheelDefault">🧭 Default</button>
+                        <button type="button" class="scen-btn" onclick="applyTamheel('defaultEven')" data-t="tamheelDefault">Balanced</button>
                     </div>
                     <div class="scenario-grid scenario-grid-stacked">
-                        <button type="button" class="scen-btn" onclick="applyTamheel('arbitrage')" data-t="tamheelArbitrage">📉 Arbitrage</button>
-                        <button type="button" class="scen-btn" onclick="applyTamheel('shield')" data-t="tamheelShield">🛡️ Shield</button>
-                        <button type="button" class="scen-btn" onclick="applyTamheel('investor')" data-t="tamheelInvestor">💸 Investor</button>
+                        <button type="button" class="scen-btn" onclick="applyTamheel('arbitrage')" data-t="tamheelArbitrage">Short fixed</button>
+                        <button type="button" class="scen-btn" onclick="applyTamheel('shield')" data-t="tamheelShield">Rate stability</button>
+                        <button type="button" class="scen-btn" onclick="applyTamheel('investor')" data-t="tamheelInvestor">CPI-linked</button>
                     </div>
                     <div class="card-sub mix-alloc-row">
                         <button type="button" class="rate-toggle-btn" id="rateToggleBtn" onclick="toggleRateEdit()" data-t="editRates">Edit Rates</button>
@@ -200,9 +200,9 @@
                         <span class="card-lbl" data-t="repayMethod">Repayment Method</span>
                         <div class="pills" id="pRepayMethod" x-data>
                             <button type="button" class="pill" id="repaySpitzer" onclick="setRepayMethod('spitzer')"
-                                :class="{ active: $store.app.repayMethod === 'spitzer' }"><span data-t="spitzer">Spitzer</span> <span class="opt-star" id="starSpitzer">★</span></button>
+                                :class="{ active: $store.app.repayMethod === 'spitzer' }"><span data-t="spitzer">Spitzer</span> <span class="opt-star" id="starSpitzer" aria-hidden="true">•</span></button>
                             <button type="button" class="pill" id="repayEqualPrincipal" onclick="setRepayMethod('equalPrincipal')"
-                                :class="{ active: $store.app.repayMethod === 'equalPrincipal' }"><span data-t="equalPrincipal">Equal Principal</span> <span class="opt-star" id="starEqual">★</span></button>
+                                :class="{ active: $store.app.repayMethod === 'equalPrincipal' }"><span data-t="equalPrincipal">Equal Principal</span> <span class="opt-star" id="starEqual" aria-hidden="true">•</span></button>
                         </div>
                     </div>
                     <div class="card-row card-row-control" x-data>
@@ -291,9 +291,9 @@
                         class="micro-heading">
                         QUICK SCENARIOS</div>
                     <div class="scenario-grid">
-                        <button type="button" class="scen-btn bear" id="scenBear" onclick="applyScenario('bear')" data-t="pessimistic">🐻 Bear</button>
-                        <button type="button" class="scen-btn base active" id="scenBase" onclick="applyScenario('base')" data-t="base">😐 Base</button>
-                        <button type="button" class="scen-btn bull" id="scenBull" onclick="applyScenario('bull')" data-t="optimistic">🚀 Bull</button>
+                        <button type="button" class="scen-btn bear" id="scenBear" onclick="applyScenario('bear')" data-t="pessimistic">Conservative</button>
+                        <button type="button" class="scen-btn base active" id="scenBase" onclick="applyScenario('base')" data-t="base">Base case</button>
+                        <button type="button" class="scen-btn bull" id="scenBull" onclick="applyScenario('bull')" data-t="optimistic">Growth case</button>
                     </div>
                     <div class="inline-control-row" x-data>
                         <span class="input-hint strong" data-t="sweetSpotOptimize">Sweet Spot:</span>
@@ -459,6 +459,7 @@
         <div class="main">
             <section class="decision-summary" aria-labelledby="decisionTitle">
                 <div class="decision-copy">
+                    <div class="decision-eyebrow" data-t="estimateEyebrow">Modeled outcome</div>
                     <div class="section-title section-title-inline" id="decisionTitle" data-t="decisionSummary">Decision Summary</div>
                     <h2 id="decisionWinner">Run the simulation to compare paths</h2>
                     <p id="decisionReason" class="decision-reason">Results update as assumptions change.</p>
@@ -597,15 +598,15 @@
 
     <nav class="mobile-nav" data-t-aria="mobileNavigation">
         <button type="button" id="mobileResults" class="mobile-nav-btn active" onclick="setMobilePanel('results')" aria-pressed="true">
-            <span aria-hidden="true">▥</span><span data-t="showResults">Results</span>
+            <span data-t="showResults">Results</span>
         </button>
         <button type="button" id="mobileAssumptions" class="mobile-nav-btn" onclick="setMobilePanel('assumptions')" aria-pressed="false">
-            <span aria-hidden="true">⚙</span><span data-t="showAssumptions">Assumptions</span>
+            <span data-t="showAssumptions">Assumptions</span>
         </button>
     </nav>
 
-    <script src="./logic.js?v=2026.08.07-2"></script>
-    <script src="./app.js?v=2026.08.07-2"></script>
+    <script src="./logic.js?v=2026.08.07-7"></script>
+    <script src="./app.js?v=2026.08.07-7"></script>
 </body>
 
 </html>

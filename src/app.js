@@ -13,6 +13,13 @@ const getRates = () => ({ prime: $pct('ratePrime'), kalats: $pct('rateKalats'), 
 
 let lang = window.i18n?.getLang() || 'he';
 
+function syncDocumentLanguage() {
+    const isHe = lang === 'he';
+    document.documentElement.lang = lang;
+    document.documentElement.dir = isHe ? 'rtl' : 'ltr';
+    document.body.classList.toggle('rtl', isHe);
+}
+
 function t(key) { return (T[lang] && T[lang][key]) || (T['en'] && T['en'][key]) || key; }
 function interpolate(key, values) {
     return Object.entries(values).reduce((text, [name, value]) => text.replaceAll(`{${name}}`, value), t(key));
@@ -28,7 +35,7 @@ function formatYearsHtml(value, compact = true) {
 
 function toggleLang() {
     lang = lang === 'en' ? 'he' : 'en'; window.i18n?.setLang(lang); localStorage.setItem('lang', lang);
-    const isHe = lang === 'he'; document.documentElement.lang = lang; document.documentElement.dir = isHe ? 'rtl' : 'ltr'; document.body.classList.toggle('rtl', isHe);
+    syncDocumentLanguage();
     applyTranslations();
 }
 
@@ -44,6 +51,7 @@ function applyTranslations() {
     document.querySelectorAll('[data-t-placeholder]').forEach(el => el.placeholder = t(el.dataset.tPlaceholder));
     document.querySelectorAll('[data-t-title]').forEach(el => el.title = t(el.dataset.tTitle));
     document.querySelectorAll('[data-t-aria]').forEach(el => el.setAttribute('aria-label', t(el.dataset.tAria)));
+    if ($('langToggle')) $('langToggle').textContent = lang === 'he' ? 'EN' : 'HE';
     enhanceAccessibility();
     updateLockUI();
     setSurplusMode(surplusMode, { skipSim: true });
@@ -67,10 +75,12 @@ function enhanceAccessibility() {
         labels['term' + track] = key;
     });
     document.querySelectorAll('input:not([type="hidden"]), select').forEach(el => {
-        if (el.getAttribute('aria-label') || el.closest('label')) return;
+        if (el.closest('label')) return;
         const key = labels[el.id];
+        if (!key || (el.hasAttribute('aria-label') && el.dataset.generatedAria !== 'true')) return;
         const suffix = el.id?.startsWith('rate') ? ` — ${t('editRates')}` : el.id?.startsWith('term') ? ` — ${t('mortgageTerm')}` : '';
-        if (key) el.setAttribute('aria-label', t(key) + suffix);
+        el.setAttribute('aria-label', t(key) + suffix);
+        el.dataset.generatedAria = 'true';
     });
 }
 
@@ -345,7 +355,7 @@ function syncMixInput(track) {
 function showMaxTooltip(el, maxVal) {
     let tip = $('maxTip');
     if (!tip) { tip = document.createElement('div'); tip.id = 'maxTip'; tip.className = 'max-tooltip'; tip.innerHTML = '<span></span><div class="max-tooltip-caret"></div>'; document.body.appendChild(tip); }
-    tip.querySelector('span').textContent = '⚠️ Max 100%';
+    tip.querySelector('span').textContent = t('maxMix');
     const rect = el.getBoundingClientRect();
     Object.assign(tip.style, { left: (rect.left + (maxVal / 100) * rect.width) + 'px', top: (rect.top - 28) + 'px', opacity: '1', display: 'block' });
     clearTimeout(tip._timeout);
@@ -661,7 +671,7 @@ function bootstrap() {
     bootstrapping = true;
     window.Prepayments?.init(runSim);
     if (localStorage.getItem('darkMode') === 'true') document.body.classList.add('dark');
-    if (lang === 'he') { document.documentElement.lang = 'he'; document.documentElement.dir = 'rtl'; document.body.classList.add('rtl'); }
+    syncDocumentLanguage();
     setMobilePanel(localStorage.getItem('mobilePanel') === 'assumptions' ? 'assumptions' : 'results', { preserveScroll: true });
     const hadSaved = loadState();
     applyTranslations();
