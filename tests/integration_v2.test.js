@@ -92,10 +92,6 @@ describe('Integration V2: Tamheel & Friction', () => {
             <input type="checkbox" id="cRentTax">
             
             <!-- Credit Inputs -->
-            <input id="creditScore" value="750">
-            <div id="creditScoreVal"></div>
-            <div id="creditTierLabel"></div>
-            <div id="creditWarn"></div>
 
             <!-- Output Elements -->
             <div id="dDown"></div><div id="dDur"></div><div id="dHor"></div><div id="vTrade"></div><div id="vMer"></div>

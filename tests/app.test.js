@@ -121,10 +121,6 @@ describe('App Logic: UI Interaction', () => {
             <button type="button" id="btnAdvancedTerm"></button>
             
             <!-- Credit Inputs -->
-            <input id="creditScore" value="750">
-            <div id="creditScoreVal"></div>
-            <div id="creditTierLabel"></div>
-            <div id="creditWarn"></div>
 
             <!-- Outputs -->
             <div id="decisionWinner"></div>
@@ -212,11 +208,11 @@ describe('App Logic: UI Interaction', () => {
     });
 
     test('applyTamheel updates inputs correctly', () => {
-        // Apply 'arbitrage' (P:37, K:33, Z:0, M:30, MT:0)
+        // Apply the compliant rate-cuts mix (P:36, K:34, Z:0, M:30, MT:0)
         window.applyTamheel('arbitrage');
         
-        expect(document.getElementById('pctPrime').value).toBe("37");
-        expect(document.getElementById('pctKalats').value).toBe("33");
+        expect(document.getElementById('pctPrime').value).toBe("36");
+        expect(document.getElementById('pctKalats').value).toBe("34");
         expect(document.getElementById('pctKatz').value).toBe("0");
         expect(document.getElementById('pctMalatz').value).toBe("30");
         
@@ -239,6 +235,16 @@ describe('App Logic: UI Interaction', () => {
         expect(slider.value).toBe("50");
     });
 
+    test('Bank of Israel assumption updates only Prime and never invents lender pricing', () => {
+        document.getElementById('sInt').value = '5';
+        document.getElementById('rateKalats').value = '4.20';
+
+        window.syncPrime();
+
+        expect(document.getElementById('ratePrime').value).toBe('6.50');
+        expect(document.getElementById('rateKalats').value).toBe('4.20');
+    });
+
     test('runSim populates KPIs', () => {
         window.runSim();
         const kRE = document.getElementById('kRE').innerText;
@@ -249,10 +255,11 @@ describe('App Logic: UI Interaction', () => {
         window.runSim();
 
         expect(document.getElementById('decisionWinner').textContent).toMatch(/נדל"ן|S&P 500/);
-        expect(document.getElementById('decisionReason').textContent).toContain('אחרי');
+        expect(document.getElementById('decisionReason').textContent).toContain('לאחר');
         expect(document.getElementById('decisionDelta').textContent).toContain('₪');
         expect(document.getElementById('decisionCagrDelta').textContent).toContain('pp');
-        expect(document.getElementById('decisionHorizon').textContent).toContain('ש');
+        expect(document.getElementById('decisionHorizon').textContent).toMatch(/^\d+\s+שנים/);
+        expect(document.getElementById('dHor').textContent).toMatch(/\(\d+\s+שנים\)/);
         expect(document.getElementById('decisionCashflow').textContent.length).toBeGreaterThan(0);
     });
 

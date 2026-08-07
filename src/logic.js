@@ -4,6 +4,22 @@
 const PURCHASE_TAX_FIRST = [[1978745, 0], [2347040, 0.035], [6055070, 0.05], [20183565, 0.08], [Infinity, 0.10]];
 const PURCHASE_TAX_ADD = [[6055070, 0.08], [Infinity, 0.10]];
 
+function qualifiesForSingleHomeRates(buyerType) {
+    return buyerType === 'first' || buyerType === 'replacement';
+}
+
+function validateMortgageMix(mix = {}) {
+    const pct = key => {
+        const value = Number(mix[key]);
+        return Number.isFinite(value) && value > 0 ? value : 0;
+    };
+    const allocationTotal = pct('prime') + pct('kalats') + pct('katz') + pct('malatz') + pct('matz');
+    const fixedRateShare = pct('kalats') + pct('katz');
+    const allocationValid = Math.abs(allocationTotal - 100) < 0.001;
+    const fixedRateMinimumMet = fixedRateShare + 1e-9 >= (100 / 3);
+    return { allocationTotal, fixedRateShare, allocationValid, fixedRateMinimumMet, valid: allocationValid && fixedRateMinimumMet };
+}
+
 function calcPurchaseTax(value, isFirst = true) {
     const brackets = isFirst ? PURCHASE_TAX_FIRST : PURCHASE_TAX_ADD;
     let tax = 0, prev = 0;
@@ -60,6 +76,14 @@ function calcMasShevach(salePrice, costBasis, type = 'single') {
     return { tax: Math.round(gain * (1 - exemptFrac) * 0.25), exemptGain: gain * exemptFrac, taxableGain: gain * (1 - exemptFrac) };
 }
 
+function calcRentalIncomeTax(monthlyGrossRent, route = 'none') {
+    const gross = Number(monthlyGrossRent);
+    if (!Number.isFinite(gross) || gross <= 0) return 0;
+    if (route === 'none') return 0;
+    if (route === 'flat10') return gross * 0.10;
+    throw new RangeError(`Unsupported residential-rent tax route: ${route}`);
+}
+
 // Historical data
 const H_SP = [0.1088, 0.0491, 0.1579, 0.0549, -0.3700, 0.2646, 0.1506, 0.0211, 0.1600, 0.3239, 0.1369, 0.0138, 0.1196, 0.2183, -0.0438, 0.3149, 0.1840, 0.2871, -0.1811, 0.2629, 0.2400];
 const H_RE = [-0.02, 0.04, 0.00, 0.03, 0.06, 0.19, 0.15, 0.04, 0.05, 0.08, 0.06, 0.07, 0.05, 0.04, 0.01, 0.03, 0.04, 0.12, 0.18, 0.02, 0.05];
@@ -67,33 +91,66 @@ const H_EX = [4.48, 4.49, 4.45, 4.11, 3.59, 3.93, 3.73, 3.58, 3.85, 3.61, 3.58, 
 const H_CPI = [0.012, 0.024, -0.001, 0.034, 0.038, 0.039, 0.027, 0.022, 0.016, 0.018, -0.002, -0.010, -0.002, 0.004, 0.008, 0.006, -0.007, 0.028, 0.053, 0.030, 0.032];
 const H_BOI = [0.041, 0.035, 0.050, 0.040, 0.035, 0.010, 0.015, 0.030, 0.025, 0.015, 0.0075, 0.001, 0.001, 0.001, 0.0025, 0.001, 0.001, 0.035, 0.045, 0.045];
 const getH = (arr, i) => i < arr.length ? arr[i] : arr[arr.length - 1];
+const getHistoricalValue = (arr, i, fallback) => i < arr.length ? arr[i] : fallback;
 
 // Core calculations
 function calcPmt(p, rAnn, m) {
     if (p <= 0.01) return 0;
+    if (!isFinite(m) || m <= 0) throw new RangeError('Mortgage term must be a positive number of months');
+    if (!isFinite(rAnn) || rAnn <= -12) throw new RangeError('Annual rate must be finite and above -1200%');
     if (rAnn === 0) return p / m;
     const r = rAnn / 12;
     return p * (r * Math.pow(1 + r, m)) / (Math.pow(1 + r, m) - 1);
 }
 
-// IRR calculation (Newton-Raphson)
+// Money-weighted annual return (IRR), solved with a bounded bisection search.
 function calcIRR(cashFlows, finalValue, totalMonths) {
-    let r = 0.007;
-    for (let i = 0; i < 50; i++) {
-        let fv = 0, dfv = 0;
-        for (const cf of cashFlows) {
-            const n = totalMonths - cf.month;
-            fv += cf.amount * Math.pow(1 + r, n);
-            dfv += cf.amount * n * Math.pow(1 + r, n - 1);
-        }
-        if (Math.abs(fv - finalValue) < 0.01) break;
-        if (Math.abs(dfv) < 0.0001) break; // Prevent division by zero
-        const newR = r - (fv - finalValue) / dfv;
-        if (!isFinite(newR) || newR < -0.99) break; // Prevent invalid rates
-        r = newR;
+    if (!Array.isArray(cashFlows) || cashFlows.length === 0 || !isFinite(totalMonths) || totalMonths <= 0) return 0;
+    if (!isFinite(finalValue) || finalValue <= 0) return -100;
+
+    const errorAt = monthlyRate => cashFlows.reduce((fv, cf) => {
+        const monthsGrowing = Math.max(0, totalMonths - (Number(cf.month) || 0));
+        return fv + (Number(cf.amount) || 0) * Math.pow(1 + monthlyRate, monthsGrowing);
+    }, 0) - finalValue;
+
+    // All simulator contributions are non-negative, so the future-value error is
+    // monotonic. Bisection is slower than Newton-Raphson but cannot jump to an
+    // invalid root or silently report a non-converged guess.
+    let low = -0.999999, high = 0.01;
+    let lowError = errorAt(low), highError = errorAt(high);
+    while (highError < 0 && high < 1024) {
+        high *= 2;
+        highError = errorAt(high);
     }
-    const result = (Math.pow(1 + r, 12) - 1) * 100;
+    if (lowError > 0 || highError < 0) return 0;
+
+    const valueTolerance = Math.max(1e-10, Math.abs(finalValue) * 1e-13);
+    for (let i = 0; i < 200; i++) {
+        const mid = (low + high) / 2;
+        const midError = errorAt(mid);
+        if (Math.abs(midError) <= valueTolerance || high - low <= 1e-15) { low = high = mid; break; }
+        if (midError > 0) high = mid;
+        else low = mid;
+    }
+    const monthlyRate = (low + high) / 2;
+    const result = (Math.pow(1 + monthlyRate, 12) - 1) * 100;
     return isFinite(result) ? result : 0;
+}
+
+function normalizeLegacyOverrides(overrides = {}) {
+    const numberOr = (value, fallback = 0) => Number.isFinite(Number(value)) ? Number(value) : fallback;
+    return {
+        RateP: numberOr(overrides.RateP ?? overrides.prime),
+        RateK: numberOr(overrides.RateK ?? overrides.kalatz),
+        RateZ: numberOr(overrides.RateZ ?? overrides.katz),
+        RateM: numberOr(overrides.RateM ?? overrides.malatz),
+        RateMT: numberOr(overrides.RateMT ?? overrides.matz),
+        SP: numberOr(overrides.SP ?? overrides.sp),
+        App: numberOr(overrides.App ?? overrides.reApp),
+        Int: numberOr(overrides.Int ?? overrides.boi),
+        Inf: numberOr(overrides.Inf ?? overrides.cpi),
+        Yld: numberOr(overrides.Yld ?? overrides.rentYield)
+    };
 }
 
 // Core Simulation Engine
@@ -153,24 +210,25 @@ function simulate(params) {
     const initPrinc = Object.fromEntries(TRACK_KEYS.map((k, i) => [k, totalLoan * (mixVals[i] / 100)]));
     let [balP, balK, balZ, balM, balMT] = TRACK_KEYS.map(k => initPrinc[k]);
 
-    // Both paths start with same equity
-    // S&P path invests full equity
-    let totalCashInvested = equity;  // Starting cash is equity only
+    // Compare like with like. If entry costs are paid outside the stated starting
+    // cash, that additional cash is also invested in the S&P counterfactual.
+    const initialCashOutlay = equity + (entryCostsFromEquity ? 0 : reEntryCosts);
+    let totalCashInvested = initialCashOutlay;
 
-    const spCashFlows = [{ month: 0, amount: equity }];
-    const reCashFlows = [{ month: 0, amount: equity + reEntryCosts }];  // RE includes entry costs
+    const spCashFlows = [{ month: 0, amount: initialCashOutlay }];
+    const reCashFlows = [{ month: 0, amount: initialCashOutlay }];
 
-    let spUnits = 0, spBasisLinked = equity, spBasisUSD = 0, spInvestedILS = equity, spValueHedged = equity;
+    const initialInvestedValue = initialCashOutlay * (1 - fees.trade);
+    let spUnits = 0, spBasisLinked = initialCashOutlay, spBasisUSD = 0, spInvestedILS = initialCashOutlay, spValueHedged = initialInvestedValue;
     const startEx = getH(H_EX, 0);
     let currentEx = startEx;
-    if (config.exMode !== 'hedged') { spUnits = equity / startEx; spBasisUSD = spUnits; }
+    if (config.exMode !== 'hedged') { spUnits = initialInvestedValue / startEx; spBasisUSD = initialCashOutlay / startEx; }
 
     let reSideStockValue = 0, reSideStockBasis = 0, reSideStockBasisLinked = 0, reSideCash = 0, spSideCash = 0;
-    let totalInterestWasted = 0, totalRentCollected = 0, firstPosMonth = null;
+    let totalInterestWasted = 0, totalRentCollected = 0, totalRentTax = 0, totalMaintenance = 0, firstPosMonth = null, lastDeficitMonth = -1, realizedSpTax = 0;
 
     const series = { labels: [], reDataPct: [], spDataPct: [], reDataVal: [], spDataVal: [], surplusVal: [], surplusPct: [], flowMort: [], flowRent: [], flowNet: [], flowInt: [], flowPrinc: [] };
 
-    const taxThresholdBase = 5654;
     let cpiIndex = 1.0;
     const spreadPrime = rates.prime - market.boi, spreadMalatz = (rates.malatz || 0) - market.boi, spreadMatz = (rates.matz || 0) - market.boi;
     let ratePrime = rates.prime, rateMalatz = rates.malatz || 0, rateMatz = rates.matz || 0;
@@ -178,10 +236,12 @@ function simulate(params) {
 
     for (let y = 0; y < params.simHorizon; y++) {
         const useHist = config.history || {};
-        const rSP = useHist.SP?.is ? getH(H_SP, y) : market.sp;
-        const rApp = useHist.App?.is ? getH(H_RE, y) : market.reApp;
-        const rInf = useHist.Inf?.is ? getH(H_CPI, y) : market.cpi;
-        const baseBoI = useHist.Int?.is ? getH(H_BOI, y) : market.boi;
+        // The bundled history covers 2004-2024. Beyond it, use the user's fixed
+        // assumption instead of repeating the final observation indefinitely.
+        const rSP = useHist.SP?.is ? getHistoricalValue(H_SP, y, market.sp) : market.sp;
+        const rApp = useHist.App?.is ? getHistoricalValue(H_RE, y, market.reApp) : market.reApp;
+        const rInf = useHist.Inf?.is ? getHistoricalValue(H_CPI, y, market.cpi) : market.cpi;
+        const baseBoI = useHist.Int?.is ? getHistoricalValue(H_BOI, y, market.boi) : market.boi;
 
         ratePrime = baseBoI + spreadPrime;
         const rateKalats = rates.kalats, rateKatz = rates.katz;
@@ -190,7 +250,8 @@ function simulate(params) {
         if (useHist.Yld?.is) rYld = 0.042 - ((Math.min(y, 20) / 20) * (0.042 - 0.028));
 
         // Monthly Factors
-        const mSP = Math.pow(1 + rSP - fees.mgmt, 1 / 12) - 1;
+        const netAnnualSpFactor = (1 + rSP) * (1 - fees.mgmt);
+        const mSP = netAnnualSpFactor <= 0 ? -1 : Math.pow(netAnnualSpFactor, 1 / 12) - 1;
         const mApp = Math.pow(1 + rApp, 1 / 12) - 1;
         const mInf = Math.pow(1 + rInf, 1 / 12) - 1;
 
@@ -222,8 +283,9 @@ function simulate(params) {
                     totalCashInvested += actualNominalCash;
                     spCashFlows.push({ month: y * 12, amount: actualNominalCash });
                     reCashFlows.push({ month: y * 12, amount: actualNominalCash });
-                    spValueHedged += actualNominalCash; spInvestedILS += actualNominalCash; spBasisLinked += actualNominalCash;
-                    if (config.exMode !== 'hedged') { spUnits += actualNominalCash / currentEx; spBasisUSD += actualNominalCash / currentEx; }
+                    const netAlternativeInvestment = actualNominalCash * (1 - fees.trade);
+                    spValueHedged += netAlternativeInvestment; spInvestedILS += actualNominalCash; spBasisLinked += actualNominalCash;
+                    if (config.exMode !== 'hedged') { spUnits += netAlternativeInvestment / currentEx; spBasisUSD += actualNominalCash / currentEx; }
                 }
             });
             balP = bals.p; balK = bals.k; balM = bals.m; balZ = bals.z; balMT = bals.mt;
@@ -237,8 +299,6 @@ function simulate(params) {
                 rateMalatz = baseBoI + spreadMalatz;
                 rateMatz = baseBoI + spreadMatz;
             }
-
-            const taxLimit = taxThresholdBase * cpiIndex;
 
             // Payments
             let pmtTotal = 0, intTotal = 0, princTotal = 0;
@@ -280,11 +340,15 @@ function simulate(params) {
 
             // Rent
             const grossRent = (assetVal * rYld) / 12;
-            let rentTaxVal = 0;
-            if (tax.useRent && grossRent > taxLimit) rentTaxVal = (grossRent - taxLimit) * 0.10;
-            const netRent = (grossRent * (1 - params.maintPct)) - rentTaxVal;
+            // tax.useRent represents the Section 122 flat 10% route. It is a
+            // distinct route from the monthly exemption and applies to gross rent.
+            const rentTaxVal = calcRentalIncomeTax(grossRent, tax.useRent ? 'flat10' : 'none');
+            const maintenanceCost = grossRent * params.maintPct;
+            const netRent = grossRent - maintenanceCost - rentTaxVal;
 
             totalRentCollected += netRent;
+            totalRentTax += rentTaxVal;
+            totalMaintenance += maintenanceCost;
             const oop = pmtTotal - netRent;
 
 
@@ -295,7 +359,8 @@ function simulate(params) {
                 firstMonthNet = netRent - pmtTotal;
             }
 
-            if (firstPosMonth === null && oop < 0) firstPosMonth = globalM;
+            if (firstPosMonth === null && oop <= 0) firstPosMonth = globalM;
+            if (oop > 0) lastDeficitMonth = globalM;
 
             // Surplus / Deficit
             if (oop < 0) {
@@ -303,17 +368,29 @@ function simulate(params) {
                 const mode = config.surplusMode;
                 if (mode === 'invest' || mode === true) {
                     const net = surplus * (1 - fees.trade);
-                    reSideStockValue += net; reSideStockBasis += net; reSideStockBasisLinked += net;
+                    reSideStockValue += net; reSideStockBasis += surplus; reSideStockBasisLinked += surplus;
                 } else reSideCash += surplus;
 
                 if (mode === 'match') {
-                    const grossTarget = surplus / (1 - fees.trade);
                     const isHedged = config.exMode === 'hedged';
-                    const used = isHedged ? Math.min(spValueHedged, grossTarget) : Math.min(spUnits * currentEx, grossTarget);
-                    if (isHedged) { spValueHedged -= used; spInvestedILS = Math.max(0, spInvestedILS - used); }
-                    else { spUnits -= used / currentEx; spBasisUSD = Math.max(0, spBasisUSD - used / currentEx); }
-                    spBasisLinked = Math.max(0, spBasisLinked - used);
-                    spSideCash += used * (1 - fees.trade);
+                    const portfolioValue = isHedged ? spValueHedged : spUnits * currentEx;
+                    if (portfolioValue > 0) {
+                        const activeBasis = tax.mode === 'real' ? spBasisLinked : isHedged ? spInvestedILS : spBasisUSD * currentEx;
+                        const gainRatio = Math.max(0, 1 - (activeBasis / portfolioValue));
+                        const taxRatio = tax.useSP ? gainRatio * 0.25 : 0;
+                        const netRatio = Math.max(0.000001, 1 - fees.trade - taxRatio);
+                        const used = Math.min(portfolioValue, surplus / netRatio);
+                        const soldFraction = used / portfolioValue;
+                        const saleTax = used * taxRatio;
+
+                        if (isHedged) spValueHedged -= used;
+                        else spUnits *= (1 - soldFraction);
+                        spInvestedILS *= (1 - soldFraction);
+                        spBasisUSD *= (1 - soldFraction);
+                        spBasisLinked *= (1 - soldFraction);
+                        realizedSpTax += saleTax;
+                        spSideCash += used * (1 - fees.trade) - saleTax;
+                    }
                 }
             } else {
                 // Deficit - inject into S&P
@@ -347,8 +424,7 @@ function simulate(params) {
                 const exitVal = assetVal * (1 - fees.sell);
                 const spValILS = config.exMode === 'hedged' ? spValueHedged : spUnits * currentEx;
                 // Only subtract entry costs if they weren't already deducted from equity (smaller asset)
-                const entryCostDeduction = entryCostsFromEquity ? 0 : reEntryCosts;
-                const grossRE = (exitVal - remainingLoan) + reSideStockValue + reSideCash - entryCostDeduction;
+                const grossRE = (exitVal - remainingLoan) + reSideStockValue + reSideCash;
                 const grossSP = spValILS + spSideCash;
 
                 series.labels.push(y + 1);
@@ -371,6 +447,7 @@ function simulate(params) {
     // Final Calculation
     const remainingLoan = balP + balK + (balZ * cpiIndex) + balM + (balMT * cpiIndex);
     const exitValue = assetVal * (1 - fees.sell);
+    const earlyRepaymentFee = remainingLoan > 0.01 ? Math.max(0, Number(fees.earlyRepayment) || 0) : 0;
     const spValILS = config.exMode === 'hedged' ? spValueHedged : spUnits * currentEx;
 
     let reSideTax = 0;
@@ -379,34 +456,40 @@ function simulate(params) {
         if (reSideStockValue > reBasis) reSideTax = (reSideStockValue - reBasis) * 0.25;
     }
     
-    const masShevach = tax.useMasShevach ? calcMasShevach(assetVal, assetPrice * cpiIndex, tax.masShevachType || 'single').tax : 0;
-    const netRE = exitValue - masShevach - remainingLoan + (reSideStockValue - reSideTax) + reSideCash;
+    // Purchase tax, buying friction and selling friction can be deductible for
+    // Mas Shevach when properly documented. This remains an estimate because the
+    // simulator does not collect dates, depreciation, improvements or eligibility.
+    const indexedAcquisitionBasis = (assetPrice + buyCosts + purchaseTax) * cpiIndex;
+    const estimatedTaxBasis = indexedAcquisitionBasis + (assetVal * fees.sell);
+    const masShevach = tax.useMasShevach ? calcMasShevach(assetVal, estimatedTaxBasis, tax.masShevachType || 'single').tax : 0;
+    const netRE = exitValue - masShevach - earlyRepaymentFee - remainingLoan + (reSideStockValue - reSideTax) + reSideCash;
 
-    let spTax = 0;
+    let finalSpTax = 0;
     if (tax.useSP) {
         const profit = tax.mode === 'real' ? spValILS - spBasisLinked
             : config.exMode === 'hedged' ? spValILS - spInvestedILS
             : (spUnits - spBasisUSD) * currentEx;
-        if (profit > 0) spTax = profit * 0.25;
+        if (profit > 0) finalSpTax = profit * 0.25;
     }
-    const netSP = spValILS - spTax + spSideCash;
+    const spTax = realizedSpTax + finalSpTax;
+    const netSP = spValILS - finalSpTax + spSideCash;
 
     const totalMonths = params.simHorizon * 12;
     const cagrRE = calcIRR(reCashFlows, netRE, totalMonths);
     const cagrSP = calcIRR(spCashFlows, netSP, totalMonths);
 
     // Pre-tax values for chart visualization
-    const grossRE = exitValue - remainingLoan + reSideStockValue + reSideCash;
+    const grossRE = exitValue - earlyRepaymentFee - remainingLoan + reSideStockValue + reSideCash;
     const grossSP = spValILS + spSideCash;
     const totalRETax = masShevach + reSideTax;
 
     return {
         netRE, netSP, cagrRE, cagrSP,
         grossRE, grossSP, totalRETax, reSideTax,
-        totalCashInvested, totalInterestWasted, totalRentCollected,
-        firstPosMonth, remainingLoan, reSideStockValue,
+        totalCashInvested, initialCashOutlay, totalInterestWasted, totalRentCollected, totalRentTax, totalMaintenance,
+        firstPosMonth, sustainablePosMonth: lastDeficitMonth < totalMonths - 1 ? lastDeficitMonth + 1 : null, remainingLoan, reSideStockValue,
         spValueHedged, spUnits, spBasisLinked, spBasisUSD,
-        masShevach, spTax, series,
+        masShevach, spTax, realizedSpTax, finalSpTax, earlyRepaymentFee, series,
         balances: { p: balP, k: balK, z: balZ, m: balM, mt: balMT }, cpiIndex,
         finalAssetValue: assetVal
     };
@@ -415,11 +498,12 @@ function simulate(params) {
 // Adapter for legacy calcCAGR callers (Optimizer & Tests)
 function calcCAGR(eq, downPct, mortDur, simDur, useTaxSP, tradeFee, merFee, exModeCalc, taxModeCalc, cfgCalc, overrides, useRentTax, mix, buyCostPct, maintPct, sellCostPct, drift, surplusMode, useTaxRE, termMix, purchaseTax, useMasShevach, masShevachType, purchaseDiscount) {
     const taxSP = useTaxSP ?? true, taxRE = useTaxRE ?? taxSP;
+    const assumptions = normalizeLegacyOverrides(overrides);
     return simulate({
         equity: eq, downPct, loanTerm: mortDur, simHorizon: simDur, mix, maintPct, purchaseDiscount: purchaseDiscount || 0,
         termMix: termMix || { p: mortDur, k: mortDur, z: mortDur, m: mortDur, mt: mortDur },
-        rates: { prime: overrides.RateP, kalats: overrides.RateK, katz: overrides.RateZ, malatz: overrides.RateM || 0, matz: overrides.RateMT || 0 },
-        market: { sp: overrides.SP, reApp: overrides.App, cpi: overrides.Inf, boi: overrides.Int, rentYield: overrides.Yld },
+        rates: { prime: assumptions.RateP, kalats: assumptions.RateK, katz: assumptions.RateZ, malatz: assumptions.RateM, matz: assumptions.RateMT },
+        market: { sp: assumptions.SP, reApp: assumptions.App, cpi: assumptions.Inf, boi: assumptions.Int, rentYield: assumptions.Yld },
         fees: { buy: buyCostPct, sell: sellCostPct, trade: tradeFee, mgmt: merFee, purchaseTax: purchaseTax || 0 },
         tax: { useSP: taxSP, useRE: taxRE, useRent: useRentTax, useMasShevach: useMasShevach || false, masShevachType: masShevachType || 'single', mode: taxModeCalc },
         config: { drift, surplusMode, exMode: exModeCalc, history: cfgCalc },
@@ -430,12 +514,13 @@ function calcCAGR(eq, downPct, mortDur, simDur, useTaxSP, tradeFee, merFee, exMo
 function searchSweetSpots(params) {
     const { eq, curDown, curDur, simDur, useTaxSP, useTaxRE, useRentTax, tradeFee, merFee, buyCostPct, maintPct, sellCostPct, overrides, mix, drift, lockDown, lockTerm, lockHor, horMode, cfg, exMode, taxMode, calcOverride, surplusMode, termMix, purchaseTax, useMasShevach, masShevachType, purchaseDiscount, optimizeMode } = params;
 
+    const assumptions = normalizeLegacyOverrides(overrides);
     const scoreFn = (d, t, h) => {
         const res = simulate({
             equity: eq, downPct: d / 100, loanTerm: t, simHorizon: h, mix, maintPct, purchaseDiscount: purchaseDiscount || 0,
             termMix: termMix || { p: t, k: t, z: t, m: t, mt: t },
-            rates: { prime: overrides.RateP, kalats: overrides.RateK, katz: overrides.RateZ, malatz: overrides.RateM || 0, matz: overrides.RateMT || 0 },
-            market: { sp: overrides.SP, reApp: overrides.App, cpi: overrides.Inf, boi: overrides.Int, rentYield: overrides.Yld },
+            rates: { prime: assumptions.RateP, kalats: assumptions.RateK, katz: assumptions.RateZ, malatz: assumptions.RateM, matz: assumptions.RateMT },
+            market: { sp: assumptions.SP, reApp: assumptions.App, cpi: assumptions.Inf, boi: assumptions.Int, rentYield: assumptions.Yld },
             fees: { buy: buyCostPct, sell: sellCostPct, trade: tradeFee, mgmt: merFee, purchaseTax: purchaseTax || 0 },
             tax: { useSP: useTaxSP ?? true, useRE: useTaxRE ?? useTaxSP ?? true, useRent: useRentTax, useMasShevach: useMasShevach || false, masShevachType: masShevachType || 'single', mode: taxMode },
             config: { drift, surplusMode, exMode, history: cfg }, returnSeries: false
@@ -482,31 +567,40 @@ function calcTotalInterest(P, rAnn, n, method = 'spitzer') {
 function generateSchedule(params) {
     const { principal: P, annualRate, termMonths: n, method = 'spitzer', cpiLinked = false, cpiRate = 0, rateResets = [] } = params;
     const schedule = [], resets = [...rateResets].sort((a, b) => a.month - b.month);
-    let balance = P, currentRate = annualRate, totalInterest = 0, totalPayments = 0, resetIdx = 0;
-    let payment = method === 'spitzer' ? calcPmt(P, currentRate, n) : 0;
+    let balance = P, currentRate = annualRate, totalInterest = 0, totalPayments = 0, resetIdx = 0, cpiIndex = 1;
     const round = v => Math.round(v * 100) / 100;
 
     for (let t = 1; t <= n; t++) {
         while (resetIdx < resets.length && resets[resetIdx].month === t) {
             currentRate = resets[resetIdx++].newRate;
-            if (method === 'spitzer') payment = calcPmt(balance, currentRate, n - t + 1);
         }
 
-        let cpiFactor = 1;
+        const openingBalance = balance;
+        let cpiFactor = 1, cpiAdjustment = 0;
         if (cpiLinked) {
             const annualCpi = Array.isArray(cpiRate) ? (cpiRate[Math.floor((t - 1) / 12)] ?? cpiRate[cpiRate.length - 1]) : cpiRate;
             cpiFactor = Math.pow(1 + annualCpi, 1 / 12);
-            balance *= cpiFactor;
+            cpiAdjustment = openingBalance * cpiIndex * (cpiFactor - 1);
+            cpiIndex *= cpiFactor;
         }
 
-        const interest = balance * (currentRate / 12);
-        let principalPaid = method === 'equalPrincipal' ? Math.min(P / n, balance) : (cpiLinked ? calcPmt(balance, currentRate, n - t + 1) : payment) - interest;
-        if (principalPaid > balance) principalPaid = balance;
-        payment = principalPaid + interest;
-        balance = Math.max(0, balance - principalPaid);
+        const realInterest = balance * (currentRate / 12);
+        let realPrincipalPaid = method === 'equalPrincipal'
+            ? Math.min(P / n, balance)
+            : calcPmt(balance, currentRate, n - t + 1) - realInterest;
+        if (realPrincipalPaid > balance) realPrincipalPaid = balance;
+        balance = Math.max(0, balance - realPrincipalPaid);
+        const nominalScale = cpiLinked ? cpiIndex : 1;
+        const interest = realInterest * nominalScale;
+        const principalPaid = realPrincipalPaid * nominalScale;
+        const payment = interest + principalPaid;
         totalInterest += interest; totalPayments += payment;
 
-        schedule.push({ month: t, payment: round(payment), interest: round(interest), principal: round(principalPaid), balance: round(balance), cpiAdjustment: cpiLinked ? round((cpiFactor - 1) * balance) : 0 });
+        const roundedInterest = round(interest);
+        const roundedPrincipal = round(principalPaid);
+        // The displayed row must reconcile to the cent. Rounding the three
+        // components independently can otherwise create a visible one-cent gap.
+        schedule.push({ month: t, payment: round(roundedInterest + roundedPrincipal), interest: roundedInterest, principal: roundedPrincipal, balance: round(balance * nominalScale), cpiAdjustment: round(cpiAdjustment) });
     }
 
     return { schedule, totalInterest: round(totalInterest), totalPayments: round(totalPayments), method, principal: P, annualRate, termMonths: n };
@@ -656,6 +750,7 @@ function calcTotalEarlyRepaymentFees(params) {
     
     let totalFees = { operational: 0, discounting: 0, cpiAverage: 0, statutoryDiscount: 0, total: 0, byTrack: {} };
 
+    let operationalCharged = false;
     for (const track of tracks) {
         const bal = balances[track] || 0;
         if (bal <= 0) continue;
@@ -678,6 +773,15 @@ function calcTotalEarlyRepaymentFees(params) {
             partialAmount: partialAmounts?.[track]
         });
 
+        // Bank of Israel clarified that a multi-track mortgage may be charged
+        // only one operational fee for the repayment operation.
+        if (operationalCharged) {
+            trackFees.total -= trackFees.operational;
+            trackFees.operational = 0;
+        } else {
+            operationalCharged = true;
+        }
+
         totalFees.byTrack[track] = trackFees;
         totalFees.operational += trackFees.operational;
         totalFees.discounting += trackFees.discounting;
@@ -689,7 +793,7 @@ function calcTotalEarlyRepaymentFees(params) {
     return totalFees;
 }
 
-const Logic = { calcPmt, calcCAGR, searchSweetSpots, simulate, H_SP, H_RE, H_EX, H_CPI, H_BOI, getH, generateSchedule, calcBalanceAfterK, calcTotalInterest, calcPurchaseTax, solveAssetFromEquity, calcMasShevach, calcEarlyRepaymentFee, calcTotalEarlyRepaymentFees };
+const Logic = { calcPmt, calcIRR, calcCAGR, searchSweetSpots, simulate, H_SP, H_RE, H_EX, H_CPI, H_BOI, getH, getHistoricalValue, generateSchedule, calcBalanceAfterK, calcTotalInterest, qualifiesForSingleHomeRates, validateMortgageMix, calcPurchaseTax, solveAssetFromEquity, calcMasShevach, calcRentalIncomeTax, calcEarlyRepaymentFee, calcTotalEarlyRepaymentFees };
 
 if (typeof module !== 'undefined' && module.exports) module.exports = Logic;
 if (typeof window !== 'undefined') window.Logic = Logic;

@@ -82,13 +82,14 @@ describe('Logic Module: Core Financial Math', () => {
                 config: { drift: 0, surplusMode: 'invest', exMode: 'hedged', history: {} },
                 returnSeries: false
             };
-            const paramsWithCosts = { ...paramsNoCosts, fees: { ...paramsNoCosts.fees, buy: 0.05 } };
+            const paramsWithCosts = { ...paramsNoCosts, fees: { ...paramsNoCosts.fees, buy: 0.05 }, entryCostsFromEquity: true };
             
             const resNoCosts = Logic.simulate(paramsNoCosts);
             const resWithCosts = Logic.simulate(paramsWithCosts);
             
-            // Same starting equity, but buy costs reduce RE returns
-            expect(resWithCosts.totalCashInvested).toBe(resNoCosts.totalCashInvested);
+            // Same starting cash, but costs reduce the property that can be bought.
+            expect(resWithCosts.initialCashOutlay).toBe(resNoCosts.initialCashOutlay);
+            expect(resWithCosts.finalAssetValue).toBeLessThan(resNoCosts.finalAssetValue);
             // RE with buy costs should have lower CAGR
             expect(resWithCosts.cagrRE).toBeLessThan(resNoCosts.cagrRE);
         });

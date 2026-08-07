@@ -46,8 +46,8 @@ describe('Surplus Logic: Deep Dive', () => {
             
             <!-- Configs -->
             <input id="rDiscount" value="0"><input id="rBuyCost" value="0"><input id="rMaint" value="0"><input id="rSellCost" value="0"><input id="rTrade" value="0"><input id="rMer" value="0">
-            <input id="pctPrime" value="100"><input id="ratePrime" value="2.0"><input id="termPrime" value="30">
-            <input id="pctKalats" value="0"><input id="rateKalats" value="0"><input id="termKalats" value="30">
+            <input id="pctPrime" value="66"><input id="ratePrime" value="2.0"><input id="termPrime" value="30">
+            <input id="pctKalats" value="34"><input id="rateKalats" value="2.0"><input id="termKalats" value="30">
             <input id="pctKatz" value="0"><input id="rateKatz" value="0"><input id="termKatz" value="30">
             <input id="pctMalatz" value="0"><input id="rateMalatz" value="0"><input id="termMalatz" value="30">
             <input id="pctMatz" value="0"><input id="rateMatz" value="0"><input id="termMatz" value="30">
@@ -64,12 +64,6 @@ describe('Surplus Logic: Deep Dive', () => {
             <input type="checkbox" id="cTax">
             <input type="checkbox" id="cRentTax">
             
-            <!-- Credit Inputs -->
-            <input id="creditScore" value="750">
-            <div id="creditScoreVal"></div>
-            <div id="creditTierLabel"></div>
-            <div id="creditWarn"></div>
-
             <!-- Outputs -->
             <div id="dDown"></div><div id="dDur"></div><div id="dHor"></div><div id="vTrade"></div><div id="vMer"></div>
             <div id="vDiscount"></div><div id="vBuyCost"></div><div id="vMaint"></div><div id="vSellCost"></div><div id="valAsset"></div><div id="valLev"></div><div id="barLev"></div>

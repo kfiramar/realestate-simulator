@@ -1,6 +1,6 @@
 const AppLogic = window.Logic || {};
 const T = window.i18n?.T || { en: {}, he: {} };
-const { SCENARIOS, TAMHEEL_PROFILES, ANCHORS, CREDIT_MATRIX, TERM_MIN, TERM_MAX, LTV_MIN } = window.AppConfig || {};
+const { SCENARIOS, TAMHEEL_PROFILES, TERM_MIN, TERM_MAX, LTV_MIN } = window.AppConfig || {};
 
 const TRACKS = ['Prime', 'Kalats', 'Katz', 'Malatz', 'Matz'];
 const $ = id => document.getElementById(id);
@@ -14,6 +14,17 @@ const getRates = () => ({ prime: $pct('ratePrime'), kalats: $pct('rateKalats'), 
 let lang = window.i18n?.getLang() || 'he';
 
 function t(key) { return (T[lang] && T[lang][key]) || (T['en'] && T['en'][key]) || key; }
+function interpolate(key, values) {
+    return Object.entries(values).reduce((text, [name, value]) => text.replaceAll(`{${name}}`, value), t(key));
+}
+function formatYearsText(value, compact = true) {
+    if (lang === 'he') return `${value} ${t('years')}`;
+    return compact ? `${value}${t('ySuffix')}` : `${value} ${t('yrSuffix')}`;
+}
+function formatYearsHtml(value, compact = true) {
+    if (lang === 'he') return `${$ltr(String(value))} ${t('years')}`;
+    return formatYearsText(value, compact);
+}
 
 function toggleLang() {
     lang = lang === 'en' ? 'he' : 'en'; window.i18n?.setLang(lang); localStorage.setItem('lang', lang);
@@ -31,6 +42,9 @@ function applyTranslations() {
         }
     });
     document.querySelectorAll('[data-t-placeholder]').forEach(el => el.placeholder = t(el.dataset.tPlaceholder));
+    document.querySelectorAll('[data-t-title]').forEach(el => el.title = t(el.dataset.tTitle));
+    document.querySelectorAll('[data-t-aria]').forEach(el => el.setAttribute('aria-label', t(el.dataset.tAria)));
+    enhanceAccessibility();
     updateLockUI();
     setSurplusMode(surplusMode, { skipSim: true });
     updateRateLabels();
@@ -39,11 +53,32 @@ function applyTranslations() {
     window.Charts?.resizeChartsToContainers?.();
 }
 
+function enhanceAccessibility() {
+    const labels = {
+        inpEquity: 'startingCash', buyerType: 'buyerType', rDown: 'downPayment', rDur: 'mortgageTerm', rHor: 'simTimeframe',
+        sSP: 'spReturn', sApp: 'appreciation', sInt: 'interest', sInf: 'inflation', sYld: 'rentYield',
+        rTrade: 'depositFee', rMer: 'annualMgmtFee', rDiscount: 'discount', rBuyCost: 'buyCost', rMaint: 'maintenance', rSellCost: 'sellCost',
+        inpEarlyRepayFee: 'earlyRepayQuote'
+    };
+    TRACKS.forEach(track => {
+        const key = { Prime: 'prime', Kalats: 'kalatz', Katz: 'katz', Malatz: 'malatz', Matz: 'matz' }[track];
+        labels['slider' + track] = key;
+        labels['rate' + track] = key;
+        labels['term' + track] = key;
+    });
+    document.querySelectorAll('input:not([type="hidden"]), select').forEach(el => {
+        if (el.getAttribute('aria-label') || el.closest('label')) return;
+        const key = labels[el.id];
+        const suffix = el.id?.startsWith('rate') ? ` — ${t('editRates')}` : el.id?.startsWith('term') ? ` — ${t('mortgageTerm')}` : '';
+        if (key) el.setAttribute('aria-label', t(key) + suffix);
+    });
+}
+
 const S = window.AppState || { get: () => null, set: () => {}, getAll: () => ({}), setAll: () => {} };
 
-let mode, exMode, taxMode, horMode, lockDown, lockTerm, lockHor, buyerType, advancedTermMode, bootstrapping, creditScore, surplusMode, repayMethod, optimizeMode, rateEditMode;
+let mode, exMode, taxMode, horMode, lockDown, lockTerm, lockHor, buyerType, advancedTermMode, bootstrapping, surplusMode, repayMethod, optimizeMode, rateEditMode;
 
-const syncState = () => ({ mode, exMode, taxMode, horMode, lockDown, lockTerm, lockHor, buyerType, advancedTermMode, bootstrapping, creditScore, surplusMode, repayMethod, optimizeMode, rateEditMode } = S.getAll());
+const syncState = () => ({ mode, exMode, taxMode, horMode, lockDown, lockTerm, lockHor, buyerType, advancedTermMode, bootstrapping, surplusMode, repayMethod, optimizeMode, rateEditMode } = S.getAll());
 const setState = (k, v) => { S.set(k, v); syncState(); };
 syncState();
 
@@ -116,7 +151,7 @@ function applyScenario(type, opts = {}) {
     const s = SCENARIOS[type];
     ['SP','App','Int','Inf','Yld'].forEach(k => $('s' + k).value = s[k.toLowerCase()]);
     ['bear','base','bull'].forEach(t => $('scen' + t.charAt(0).toUpperCase() + t.slice(1))?.classList.toggle('active', type === t));
-    refreshRatesForProfile(); updateRateLabels(); updateCreditUI(); applyLtvCaps(); updMeter();
+    updatePrimeFromBoi(); updateRateLabels(); applyLtvCaps(); updMeter();
     syncAccessibilityState();
     if (!opts.skipSim) runSim();
 }
@@ -128,43 +163,18 @@ function applyTamheel(type) {
     checkMix();
 }
 
-function mapScoreToTierKey(score) {
-    const thresholds = [[950,'A'],[900,'B'],[850,'C'],[800,'D'],[750,'E'],[700,'F'],[660,'G']];
-    return thresholds.find(([t]) => (score || 0) >= t)?.[1] || 'H';
-}
-
-function getCreditTier(score) {
-    const key = mapScoreToTierKey(score);
-    const t = CREDIT_MATRIX[key];
-    return { tier: key, ...t };
-}
-
 function applyLtvCaps() {
     const downSlider = $('rDown');
     if (!downSlider) return;
-    const tier = getCreditTier(creditScore);
-    if (tier.maxLTV === 0) return;
-
-    const finalMinDown = 100 - Math.min(1 - (LTV_MIN[buyerType] || 25) / 100, tier.maxLTV) * 100;
+    const finalMinDown = LTV_MIN[buyerType] || 25;
     downSlider.min = finalMinDown;
     if (parseInt(downSlider.value, 10) < finalMinDown) downSlider.value = finalMinDown;
 }
 
-function updateCreditUI() {
-    const tier = getCreditTier(creditScore), warnEl = $('creditWarn');
-    $('creditScoreVal')?.innerText && ($('creditScoreVal').innerText = tier.range[0] + '-' + tier.range[1]);
-    $('creditTierLabel')?.innerText && ($('creditTierLabel').innerText = `Risk Tier: ${tier.tier}`);
-    if (warnEl) { warnEl.classList.toggle('hidden', tier.maxLTV !== 0); if (tier.maxLTV === 0) warnEl.innerText = 'Application rejected: score below 660'; }
-}
-
-function refreshRatesForProfile() {
-    const tier = getCreditTier(parseInt(creditScore, 10)), base = parseFloat($('sInt').value) || 4.25;
-    Object.entries({Prime: ['prime', 'riskP'], Kalats: ['kalats', 'riskK'], Malatz: ['malatz', 'riskK'], Katz: ['katz', 'riskZ'], Matz: ['matz', 'riskZ']}).forEach(([track, [anchor, risk]]) => { const el = $('rate' + track); if (el && tier[risk] !== null) el.value = Math.max(0.1, base + ANCHORS[anchor] + tier[risk]).toFixed(2); });
-}
-
-function setCreditScore(v) {
-    setState('creditScore', parseInt(v, 10) || creditScore);
-    updateCreditUI(); applyLtvCaps(); refreshRatesForProfile(); updateRateLabels(); runSim();
+function updatePrimeFromBoi() {
+    const base = parseFloat($('sInt')?.value);
+    const prime = $('ratePrime');
+    if (prime && Number.isFinite(base)) prime.value = Math.max(0, base + 1.5).toFixed(2);
 }
 
 function tglHor(isAuto) {
@@ -209,7 +219,7 @@ function setBuyerType(type) {
 
 function showTermVal(elId, v) {
     const el = $(elId);
-    if (el) el.innerHTML = $ltr(v + ' ' + t('ySuffix'));
+    if (el) el.innerHTML = formatYearsHtml(v, false);
 }
 
 function syncTrackTermsToMain() {
@@ -237,7 +247,7 @@ function fmtVal(v) { return mode === 'percent' ? v.toFixed(1) + '%' : fmt(v) + '
 
 function formatCashflowYears(firstPosMonth) {
     if (firstPosMonth === null || firstPosMonth === undefined) return t('never');
-    return (firstPosMonth / 12).toFixed(1) + t('ySuffix');
+    return formatYearsText((firstPosMonth / 12).toFixed(1));
 }
 
 function updateDecisionSummary(res, diff, params) {
@@ -247,7 +257,7 @@ function updateDecisionSummary(res, diff, params) {
     const winnerName = winnerIsRE ? t('realEstate') : t('sp500');
     const cagrDelta = Math.abs(res.cagrRE - res.cagrSP);
     const horizonYears = params?.simHorizon || 0;
-    const cashflowText = formatCashflowYears(res.firstPosMonth);
+    const cashflowText = formatCashflowYears(res.sustainablePosMonth);
 
     const winnerEl = $('decisionWinner');
     const reasonEl = $('decisionReason');
@@ -258,15 +268,17 @@ function updateDecisionSummary(res, diff, params) {
 
     if (winnerEl) winnerEl.textContent = `${winnerName} ${t('decisionLeads')}`;
     if (reasonEl) {
-        if (lang === 'he') {
-            reasonEl.innerHTML = `${winnerName} מוביל על ${loserName} ב-${$ltr(`${fmt(absDiff)} ₪`)} אחרי ${$ltr(`${horizonYears}`)} ${t('years')}, עם פער תשואה שנתית של ${$ltr(cagrDelta.toFixed(2))} נקודות אחוז.`;
-        } else {
-            reasonEl.textContent = `${winnerName} leads ${loserName} by ${fmt(absDiff)} ₪ after ${horizonYears} ${t('years')}, with a ${cagrDelta.toFixed(2)} percentage-point CAGR gap.`;
-        }
+        reasonEl.textContent = interpolate('decisionSentence', {
+            winner: winnerName,
+            loser: loserName,
+            delta: `${fmt(absDiff)} ₪`,
+            years: formatYearsText(horizonYears, false),
+            cagr: cagrDelta.toFixed(2)
+        });
     }
     if (deltaEl) deltaEl.innerHTML = $ltr(`${fmt(absDiff)} ₪`);
     if (cagrEl) cagrEl.innerHTML = $ltr(`${cagrDelta.toFixed(2)} pp`);
-    if (horizonEl) horizonEl.innerHTML = $ltr(`${horizonYears}${t('ySuffix')}`);
+    if (horizonEl) horizonEl.innerHTML = formatYearsHtml(horizonYears);
     if (cashflowEl) cashflowEl.textContent = cashflowText;
 }
 
@@ -282,7 +294,7 @@ function updateDealDisplay(eq, downPct, initialLoan) {
     const purchaseTaxEnabled = $('cPurchaseTax')?.checked ?? true;
     
     if (entryCostsFromEquity) {
-        const solved = AppLogic.solveAssetFromEquity(eq, downPct, buyCostPct, buyerType === 'first', purchaseTaxEnabled);
+        const solved = AppLogic.solveAssetFromEquity(eq, downPct, buyCostPct, AppLogic.qualifiesForSingleHomeRates(buyerType), purchaseTaxEnabled);
         assetPriceStart = solved.assetPrice;
         effectiveLoan = solved.loan;
     } else {
@@ -297,7 +309,7 @@ function updateDealDisplay(eq, downPct, initialLoan) {
     $('barLev').style.width = Math.min(((lev - 1) / 4) * 100, 100) + '%';
     $('valMortgage').innerText = fmt(effectiveLoan) + ' ₪';
 
-    const purchaseTax = purchaseTaxEnabled ? AppLogic.calcPurchaseTax(assetPriceStart, buyerType === 'first') : 0;
+    const purchaseTax = purchaseTaxEnabled ? AppLogic.calcPurchaseTax(assetPriceStart, AppLogic.qualifiesForSingleHomeRates(buyerType)) : 0;
     const entryCosts = purchaseTax + (assetPriceStart * buyCostPct);
     $('valPurchaseTax')?.innerText && ($('valPurchaseTax').innerText = fmt(purchaseTax) + ' ₪');
     $('valEntryCosts')?.innerText && ($('valEntryCosts').innerText = fmt(entryCosts) + ' ₪');
@@ -353,16 +365,18 @@ function checkMix() {
     TRACKS.forEach((t, i) => { $('slider' + t).value = vals[i]; $('disp' + t).innerText = vals[i] + '%'; });
     updateVisualBar(p, k, m, z, mt);
 
-    const sum = vals.reduce((a, b) => a + b, 0), fixedOk = (k + z) >= 33;
+    const validation = AppLogic.validateMortgageMix(getMix());
+    const sum = validation.allocationTotal, fixedOk = validation.fixedRateMinimumMet;
     const el = $('valMixSum');
     el.innerText = sum + "%";
     el.classList.toggle('hidden', sum === 100);
     el.classList.toggle('mix-sum-invalid', sum !== 100);
     
-    $('mixWarn')?.classList.toggle('hidden', sum === 100);
-    $('chartsContainer')?.classList.toggle('charts-dim', sum !== 100 || !fixedOk);
-    const chartsWarn = $('chartsWarn'), msg = sum !== 100 ? 'Mix must total 100% of mortgage to view charts' : !fixedOk ? 'Min 33% fixed rate required (Kalatz/ Katz)' : '';
+    $('mixWarn')?.classList.toggle('hidden', validation.valid);
+    $('chartsContainer')?.classList.toggle('charts-dim', !validation.valid);
+    const chartsWarn = $('chartsWarn'), msg = !validation.allocationValid ? t('mixTotalError') : !fixedOk ? t('mixFixedError') : '';
     if (chartsWarn) { chartsWarn.textContent = msg; chartsWarn.classList.toggle('hidden', !msg); }
+    document.body.classList.toggle('invalid-mix', !validation.valid);
     updateTrackTermEnabled();
     runSim();
 }
@@ -385,7 +399,7 @@ function togglePrepaySection() {
 function getPrepayments() { return window.Prepayments?.getPrepayments() || []; }
 
 function syncPrime() {
-    refreshRatesForProfile();
+    updatePrimeFromBoi();
     updateRateLabels();
     runSim();
 }
@@ -431,7 +445,7 @@ function updateSweetSpots() {
     const eq = parseFloat($('inpEquity').value) || 400000, curDown = $int('rDown') / 100, curDur = $int('rDur');
     const simDur = horMode === 'auto' ? curDur : $int('rHor');
     const assetPrice = eq / curDown;
-    const purchaseTax = ($('cPurchaseTax')?.checked ?? true) ? AppLogic.calcPurchaseTax(assetPrice, buyerType === 'first') : 0;
+    const purchaseTax = ($('cPurchaseTax')?.checked ?? true) ? AppLogic.calcPurchaseTax(assetPrice, AppLogic.qualifiesForSingleHomeRates(buyerType)) : 0;
 
     const params = {
         eq, curDown, curDur, simDur, purchaseTax,
@@ -468,8 +482,8 @@ function runSim(opts = {}) {
     let mortDur = parseInt(mainTermSlider.value), simDur = horMode === 'auto' ? mortDur : parseInt($('rHor').value);
 
     $('dDown').innerText = (downPct * 100).toFixed(0) + '%';
-    $('dDur').innerHTML = $ltr(mortDur + ' ' + t('yrSuffix'));
-    $('dHor').innerHTML = horMode === 'auto' ? t('auto') + ' ' + $ltr('(' + mortDur + t('ySuffix') + ')') : $ltr(simDur + ' ' + t('yrSuffix'));
+    $('dDur').innerHTML = formatYearsHtml(mortDur, false);
+    $('dHor').innerHTML = horMode === 'auto' ? `${t('auto')} (${formatYearsHtml(mortDur)})` : formatYearsHtml(simDur, false);
 
     updateSliderLabels();
 
@@ -491,10 +505,23 @@ function runSim(opts = {}) {
     if (activeTerms.length === 0) activeTerms.push(mortDur);
 
     const maxTrackYears = Math.max(...activeTerms);
-    if (advancedTermMode) { mortDur = maxTrackYears; mainTermSlider.value = mortDur; $('dDur').innerHTML = $ltr(mortDur + ' ' + t('yrSuffix')); }
+    if (advancedTermMode) { mortDur = maxTrackYears; mainTermSlider.value = mortDur; $('dDur').innerHTML = formatYearsHtml(mortDur, false); }
 
     const effectiveMax = Math.max(maxTrackYears, mortDur);
-    if (horMode === 'auto') { $('rHor').value = effectiveMax; $('dHor').innerHTML = t('auto') + ' ' + $ltr('(' + effectiveMax + t('ySuffix') + ')'); simDur = effectiveMax; }
+    if (horMode === 'auto') { $('rHor').value = effectiveMax; $('dHor').innerHTML = `${t('auto')} (${formatYearsHtml(effectiveMax)})`; simDur = effectiveMax; }
+
+    const mixValidation = AppLogic.validateMortgageMix(getMix());
+    if (!mixValidation.valid) {
+        const reason = mixValidation.allocationValid ? t('mixFixedError') : t('mixTotalError');
+        if ($('decisionWinner')) $('decisionWinner').textContent = t('invalidMixTitle');
+        if ($('decisionReason')) $('decisionReason').textContent = reason;
+        $('chartsContainer')?.classList.add('charts-dim');
+        document.body.classList.add('invalid-mix');
+        saveState();
+        document.body.classList.remove('loading');
+        return;
+    }
+    document.body.classList.remove('invalid-mix');
 
     if (!opts.skipSweetSpots) updateSweetSpots();
 
@@ -513,7 +540,8 @@ function buildSimParams(eq, downPct, mortDur, simDur, termP, termK, termZ, termM
         termMix: { p: termP, k: termK, z: termZ, m: termM, mt: termMT },
         mix: getMix(), rates: getRates(),
         market: { sp: $pct('sSP'), reApp: $pct('sApp'), cpi: $pct('sInf'), boi: $pct('sInt'), rentYield: $pct('sYld') },
-        fees: { buy: $pct('rBuyCost'), sell: $pct('rSellCost'), trade: $pct('rTrade'), mgmt: $pct('rMer'), purchaseTax },
+        fees: { buy: $pct('rBuyCost'), sell: $pct('rSellCost'), trade: $pct('rTrade'), mgmt: $pct('rMer'), purchaseTax,
+            earlyRepayment: Math.max(0, parseFloat($('inpEarlyRepayFee')?.value) || 0) },
         maintPct: $pct('rMaint'), purchaseDiscount: $pct('rDiscount'),
         entryCostsFromEquity,
         tax: {
@@ -534,8 +562,11 @@ function updateKPIs(res, assetPriceStart, skipCharts, params) {
     const valAsset = $('valAsset');
     if (valAsset) valAsset.innerText = fmt(assetPriceStart) + ' → ' + fmt(res.finalAssetValue) + ' ₪';
     
-    $('kRE').innerText = fmtVal(mode === 'percent' ? (series?.reDataPct[series.reDataPct.length - 1] || 0) : lRE);
-    $('kSP').innerText = fmtVal(mode === 'percent' ? (series?.spDataPct[series.spDataPct.length - 1] || 0) : lSP);
+    const invested = Math.max(1, res.totalCashInvested || res.initialCashOutlay || 1);
+    const afterTaxReturnRE = ((lRE / invested) - 1) * 100;
+    const afterTaxReturnSP = ((lSP / invested) - 1) * 100;
+    $('kRE').innerText = fmtVal(mode === 'percent' ? afterTaxReturnRE : lRE);
+    $('kSP').innerText = fmtVal(mode === 'percent' ? afterTaxReturnSP : lSP);
 
     const diff = lRE - lSP, winnerIsRE = diff >= 0, base = winnerIsRE ? lSP : lRE;
     $('kDiff').innerText = (base !== 0 ? (Math.abs(diff) / base) * 100 : 0).toFixed(1) + '%';
@@ -553,45 +584,11 @@ function updateKPIs(res, assetPriceStart, skipCharts, params) {
     $('kInvested').innerText = fmt(res.totalCashInvested) + ' ₪';
     [['kMasShevach', res.masShevach], ['kCapGains', res.spTax]].forEach(([id, val]) => { const el = $(id); if (el) el.innerText = fmt(val || 0) + ' ₪'; });
 
-    // Early repayment penalty - only applies if selling BEFORE loan term ends
-    // Penalty = discounting fee when BOI avg rate < contract rate (locked into higher rate)
-    const simHorizon = params.simHorizon;
-    const tm = params.termMix;
-    const remainingMonthsAtExit = {
-        prime: Math.max(0, (tm.p - simHorizon) * 12),
-        kalatz: Math.max(0, (tm.k - simHorizon) * 12),
-        malatz: Math.max(0, (tm.m - simHorizon) * 12),
-        katz: Math.max(0, (tm.z - simHorizon) * 12),
-        matz: Math.max(0, (tm.mt - simHorizon) * 12)
-    };
-    const originalTermMonths = {
-        prime: tm.p * 12, kalatz: tm.k * 12, malatz: tm.m * 12, katz: tm.z * 12, matz: tm.mt * 12
-    };
-    // Months to next 5-year reset. If exactly on reset (0), keep as 0 for minimal fee
-    const monthsToReset = {
-        malatz: remainingMonthsAtExit.malatz > 0 ? (60 - (simHorizon * 12) % 60) % 60 : 0,
-        matz: remainingMonthsAtExit.matz > 0 ? (60 - (simHorizon * 12) % 60) % 60 : 0
-    };
-    // BOI avg rate is typically close to contract rates; use BOI base - 0.5% as approximation
-    const boiAvgRate = Math.max(0.02, params.market.boi - 0.005);
-    const bal = res.balances || { p: 0, k: 0, z: 0, m: 0, mt: 0 };
-    const r = params.rates;
-    const earlyRepayFees = AppLogic.calcTotalEarlyRepaymentFees({
-        balances: { prime: bal.p, kalatz: bal.k, malatz: bal.m, katz: bal.z, matz: bal.mt },
-        rates: { prime: r.prime, kalatz: r.kalats, malatz: r.malatz, katz: r.katz, matz: r.matz },
-        boiAvgRate,
-        remainingMonths: remainingMonthsAtExit,
-        originalTermMonths,
-        monthsToReset,
-        cpiIndex: res.cpiIndex || 1,
-        prepayDay: 20,
-        avgCpiChange12m: params.market.cpi / 12
-    });
     const kEarlyRepay = $('kEarlyRepay');
-    if (kEarlyRepay) kEarlyRepay.innerText = fmt(earlyRepayFees.total) + ' ₪';
+    if (kEarlyRepay) kEarlyRepay.innerText = fmt(res.earlyRepaymentFee || 0) + ' ₪';
 
-    const posYears = res.firstPosMonth === null ? null : (res.firstPosMonth / 12);
-    $('valPosCF')?.innerText && ($('valPosCF').innerText = formatCashflowYears(res.firstPosMonth));
+    const posYears = res.sustainablePosMonth === null ? null : (res.sustainablePosMonth / 12);
+    $('valPosCF')?.innerText && ($('valPosCF').innerText = formatCashflowYears(res.sustainablePosMonth));
 
     if (!skipCharts && series) {
         const entryCosts = (params.fees.purchaseTax || 0) + (assetPriceStart * (params.fees.buy || 0));
@@ -615,7 +612,8 @@ function saveState() {
         termPrime: $('termPrime')?.value, termKalats: $('termKalats')?.value, termMalatz: $('termMalatz')?.value, termKatz: $('termKatz')?.value, termMatz: $('termMatz')?.value,
         sSP: $('sSP')?.value, sApp: $('sApp')?.value, sInf: $('sInf')?.value, sInt: $('sInt')?.value, sYld: $('sYld')?.value,
         rBuyCost: $('rBuyCost')?.value, rSellCost: $('rSellCost')?.value, rTrade: $('rTrade')?.value, rMer: $('rMer')?.value, rMaint: $('rMaint')?.value, rDiscount: $('rDiscount')?.value,
-        horMode, surplusMode, repayMethod, creditScore, taxMode, exMode, lockDown, lockTerm, lockHor, buyerType, mode, advancedTermMode,
+        earlyRepayFee: $('inpEarlyRepayFee')?.value,
+        horMode, surplusMode, repayMethod, taxMode, exMode, lockDown, lockTerm, lockHor, buyerType, mode, advancedTermMode,
         prepayments: getPrepayments(),
         usePurchaseTax: $('cPurchaseTax')?.checked ?? true, useMasShevach: $('cMasShevach')?.checked ?? false,
         useTaxSP: $('cTaxSP')?.checked ?? true, useRentTax: $('cRentTax')?.checked ?? false, entryCostsFromEquity: $('cEntryCostsFromEquity')?.checked ?? true
@@ -639,13 +637,12 @@ function loadState() {
         setVal('ratePrime', s.ratePrime); setVal('rateKalats', s.rateKalats); setVal('rateMalatz', s.rateMalatz); setVal('rateKatz', s.rateKatz); setVal('rateMatz', s.rateMatz);
         setVal('termPrime', s.termPrime); setVal('termKalats', s.termKalats); setVal('termMalatz', s.termMalatz); setVal('termKatz', s.termKatz); setVal('termMatz', s.termMatz);
         setVal('sSP', s.sSP); setVal('sApp', s.sApp); setVal('sInf', s.sInf); setVal('sInt', s.sInt); setVal('sYld', s.sYld);
-        setVal('rBuyCost', s.rBuyCost); setVal('rSellCost', s.rSellCost); setVal('rTrade', s.rTrade); setVal('rMer', s.rMer); setVal('rMaint', s.rMaint); setVal('rDiscount', s.rDiscount);
+        setVal('rBuyCost', s.rBuyCost); setVal('rSellCost', s.rSellCost); setVal('rTrade', s.rTrade); setVal('rMer', s.rMer); setVal('rMaint', s.rMaint); setVal('rDiscount', s.rDiscount); setVal('inpEarlyRepayFee', s.earlyRepayFee);
         setChk('cPurchaseTax', s.usePurchaseTax); setChk('cMasShevach', s.useMasShevach);
         setChk('cTaxSP', s.useTaxSP); setChk('cRentTax', s.useRentTax); setChk('cEntryCostsFromEquity', s.entryCostsFromEquity);
         if (s.horMode) setState('horMode', s.horMode);
         if (s.surplusMode) setState('surplusMode', s.surplusMode);
         if (s.repayMethod) setState('repayMethod', s.repayMethod);
-        if (s.creditScore) setState('creditScore', s.creditScore);
         if (s.taxMode) setState('taxMode', s.taxMode);
         if (s.exMode) setState('exMode', s.exMode);
         if (s.lockDown != null) setState('lockDown', s.lockDown);
@@ -665,13 +662,13 @@ function bootstrap() {
     window.Prepayments?.init(runSim);
     if (localStorage.getItem('darkMode') === 'true') document.body.classList.add('dark');
     if (lang === 'he') { document.documentElement.lang = 'he'; document.documentElement.dir = 'rtl'; document.body.classList.add('rtl'); }
+    setMobilePanel(localStorage.getItem('mobilePanel') === 'assumptions' ? 'assumptions' : 'results', { preserveScroll: true });
     const hadSaved = loadState();
     applyTranslations();
     updMeter();
     updateLockUI();
-    updateCreditUI();
     applyLtvCaps();
-    if (!hadSaved) refreshRatesForProfile();
+    if (!hadSaved) updatePrimeFromBoi();
     updateRateLabels();
     setSurplusMode(surplusMode, { skipSim: true });
     setGlobalMode(false, { skipSim: true });
@@ -693,15 +690,28 @@ function updateRateLabels() {
     TRACKS.forEach(track => { const lbl = $('lblRate' + track), inp = $('rate' + track); if (lbl && inp) lbl.innerText = parseFloat(inp.value).toFixed(2) + ((track === 'Katz' || track === 'Matz') ? '% ' + t('cpiSuffix') : '%'); });
 }
 
-function resetAll() { if (confirm('Reset all settings to defaults?')) { localStorage.removeItem(STORAGE_KEY); location.reload(); } }
+function setMobilePanel(panel, opts = {}) {
+    const selected = panel === 'assumptions' ? 'assumptions' : 'results';
+    document.body.dataset.mobilePanel = selected;
+    const resultsActive = selected === 'results';
+    $('mobileResults')?.classList.toggle('active', resultsActive);
+    $('mobileAssumptions')?.classList.toggle('active', !resultsActive);
+    $('mobileResults')?.setAttribute('aria-pressed', resultsActive ? 'true' : 'false');
+    $('mobileAssumptions')?.setAttribute('aria-pressed', resultsActive ? 'false' : 'true');
+    try { localStorage.setItem('mobilePanel', selected); } catch (e) {}
+    if (!opts.preserveScroll && window.matchMedia?.('(max-width: 1000px)').matches) window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.setTimeout(() => window.Charts?.resizeChartsToContainers?.(), 0);
+}
+
+function resetAll() { if (confirm(t('resetConfirm'))) { localStorage.removeItem(STORAGE_KEY); location.reload(); } }
 function toggleDarkMode() { document.body.classList.toggle('dark'); localStorage.setItem('darkMode', document.body.classList.contains('dark')); syncAccessibilityState(); runSim({ skipSweetSpots: true }); }
 function printResults() { window.print(); }
 
 Object.assign(window, {
     setMode, tgl, setGlobalMode, applyScenario, applyTamheel, tglHor, setTaxMode, updMeter, checkMix, syncPrime,
-    calcPmt: AppLogic.calcPmt, calcCAGR: AppLogic.calcCAGR, updateSweetSpots, runSim, setCreditScore, toggleLock,
+    calcPmt: AppLogic.calcPmt, calcCAGR: AppLogic.calcCAGR, updateSweetSpots, runSim, toggleLock,
     setBuyerType, syncTrackTermsToMain, showTermVal, toggleAdvancedTerms, setSurplusMode, syncMixInput,
-    toggleRateEdit, toggleLang, resetAll, toggleDarkMode, printResults
+    toggleRateEdit, toggleLang, resetAll, toggleDarkMode, printResults, setMobilePanel
 });
 
 document.addEventListener('DOMContentLoaded', bootstrap);

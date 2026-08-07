@@ -327,8 +327,10 @@ describe('Early Repayment Fee Calculation', () => {
             expect(totalFees.byTrack.malatz).toBeUndefined();
             expect(totalFees.byTrack.matz).toBeUndefined();
             
-            // Operational: 3 tracks * 60 = 180
-            expect(totalFees.operational).toBe(180);
+            // One repayment operation may be charged only one operational fee,
+            // even when the mortgage contains several tracks.
+            expect(totalFees.operational).toBe(60);
+            expect(Object.values(totalFees.byTrack).filter(fee => fee.operational > 0)).toHaveLength(1);
             
             // Prime has no discounting, but kalatz and katz should
             expect(totalFees.byTrack.prime.discounting).toBe(0);
@@ -366,7 +368,8 @@ describe('Early Repayment Fee Calculation', () => {
             });
             
             expect(Object.keys(totalFees.byTrack).length).toBe(5);
-            expect(totalFees.operational).toBe(300); // 5 * 60
+            expect(totalFees.operational).toBe(60);
+            expect(Object.values(totalFees.byTrack).filter(fee => fee.operational > 0)).toHaveLength(1);
         });
 
         test('Empty balances returns zero fees', () => {

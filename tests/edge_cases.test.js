@@ -45,14 +45,14 @@ describe('Edge Cases and Integration Tests', () => {
     describe('Fees Impact', () => {
         test('Buy fees reduce RE CAGR (paid from equity)', () => {
             const paramsNoFees = { ...baseParams, fees: { buy: 0, sell: 0, trade: 0, mgmt: 0 } };
-            const paramsWithFees = { ...baseParams, fees: { buy: 0.05, sell: 0, trade: 0, mgmt: 0 } };
+            const paramsWithFees = { ...baseParams, fees: { buy: 0.05, sell: 0, trade: 0, mgmt: 0 }, entryCostsFromEquity: true };
             
             const resultNoFees = Logic.simulate(paramsNoFees);
             const resultWithFees = Logic.simulate(paramsWithFees);
             
-            // Buy fees come from equity, so totalCashInvested stays same
-            // netRE stays same (asset value unchanged), but CAGR is lower (more cash invested)
-            expect(resultWithFees.totalCashInvested).toBe(resultNoFees.totalCashInvested);
+            // Buy fees come from the fixed cash envelope, reducing the property bought.
+            expect(resultWithFees.initialCashOutlay).toBe(resultNoFees.initialCashOutlay);
+            expect(resultWithFees.finalAssetValue).toBeLessThan(resultNoFees.finalAssetValue);
             expect(resultWithFees.cagrRE).toBeLessThan(resultNoFees.cagrRE);
             console.log('CAGR without buy fees:', resultNoFees.cagrRE.toFixed(2));
             console.log('CAGR with 5% buy fees:', resultWithFees.cagrRE.toFixed(2));
