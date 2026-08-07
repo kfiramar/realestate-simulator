@@ -192,7 +192,12 @@ const en = {
     printShort: 'Print',
     resetShort: 'Reset',
     estimateEyebrow: 'Modeled outcome',
-    maxMix: 'Maximum allocation: 100%'
+    maxMix: 'Maximum allocation: 100%',
+    assumptionsTitle: 'Model assumptions',
+    assumptionsLead: 'Tune the deal, financing and market inputs. Results update immediately.',
+    resultsOverview: 'Investment comparison',
+    resultsOverviewLead: 'A like-for-like view of leveraged property and a passive market portfolio.',
+    comparisonLegendLabel: 'Compared investment strategies'
 };
 
 if (typeof module !== 'undefined' && module.exports) module.exports = en;
