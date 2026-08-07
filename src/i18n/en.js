@@ -25,9 +25,9 @@ const en = {
     interest: 'Interest (Base)',
     rentYield: 'Rental Yield',
     scenario: 'Scenario',
-    base: '😐 Base',
-    optimistic: '🚀 Bull',
-    pessimistic: '🐻 Bear',
+    base: 'Base case',
+    optimistic: 'Growth case',
+    pessimistic: 'Conservative',
     costs: 'Hidden Costs & Friction',
     buyCost: 'Buying Friction',
     sellCost: 'Selling Friction',
@@ -123,10 +123,10 @@ const en = {
     flowChart: 'Monthly Cashflow (Revenue vs Cost)',
     free: 'Free',
     locked: 'Locked',
-    tamheelDefault: '⚖️ Balanced',
-    tamheelArbitrage: '📉 Rate-Cuts',
-    tamheelShield: '🛡️ Stability',
-    tamheelInvestor: '📊 CPI Mix',
+    tamheelDefault: 'Balanced',
+    tamheelArbitrage: 'Short fixed',
+    tamheelShield: 'Rate stability',
+    tamheelInvestor: 'CPI-linked',
     cpiSuffix: '+ CPI',
     yrSuffix: 'Yr',
     ySuffix: 'Y',
@@ -187,7 +187,12 @@ const en = {
     ratesHint: 'Enter rates from a current bank offer; only Prime follows the Bank of Israel rate.',
     sustainableCashflow: 'Sustainable +CF',
     simpleReturnHint: 'After-tax value relative to all cash invested',
-    decisionSentence: '{winner} leads {loser} by {delta} after {years}, with a {cagr} percentage-point annual-return gap.'
+    decisionSentence: '{winner} leads {loser} by {delta} after {years}, with a {cagr} percentage-point annual-return gap.',
+    themeShort: 'Theme',
+    printShort: 'Print',
+    resetShort: 'Reset',
+    estimateEyebrow: 'Modeled outcome',
+    maxMix: 'Maximum allocation: 100%'
 };
 
 if (typeof module !== 'undefined' && module.exports) module.exports = en;

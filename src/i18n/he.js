@@ -25,9 +25,9 @@ const he = {
     interest: 'ריבית (בסיס)',
     rentYield: 'תשואת שכירות',
     scenario: 'תרחיש',
-    base: '😐 בסיס',
-    optimistic: '🚀 שורי',
-    pessimistic: '🐻 דובי',
+    base: 'תרחיש בסיס',
+    optimistic: 'תרחיש צמיחה',
+    pessimistic: 'תרחיש שמרני',
     costs: 'עלויות נסתרות',
     buyCost: 'עלות רכישה',
     sellCost: 'עלות מכירה',
@@ -123,10 +123,10 @@ const he = {
     flowChart: 'תזרים חודשי (הכנסות מול הוצאות)',
     free: 'חופשי',
     locked: 'נעול',
-    tamheelDefault: '⚖️ מאוזן',
-    tamheelArbitrage: '📉 הורדת ריבית',
-    tamheelShield: '🛡️ יציבות',
-    tamheelInvestor: '📊 צמוד מדד',
+    tamheelDefault: 'מאוזן',
+    tamheelArbitrage: 'קבועה קצרה',
+    tamheelShield: 'יציבות ריבית',
+    tamheelInvestor: 'צמוד מדד',
     cpiSuffix: '+ מדד',
     yrSuffix: 'שנה',
     ySuffix: 'שנה',
@@ -187,7 +187,12 @@ const he = {
     ratesHint: 'יש להזין ריביות מהצעת בנק עדכנית; רק פריים עוקב אחר ריבית בנק ישראל.',
     sustainableCashflow: 'תזרים חיובי יציב',
     simpleReturnHint: 'שווי אחרי מס ביחס לכל המזומן שהושקע',
-    decisionSentence: '{winner} מוביל על {loser} ב-{delta} לאחר {years}, עם פער של {cagr} נקודות אחוז בתשואה השנתית.'
+    decisionSentence: '{winner} מוביל על {loser} ב-{delta} לאחר {years}, עם פער של {cagr} נקודות אחוז בתשואה השנתית.',
+    themeShort: 'תצוגה',
+    printShort: 'הדפסה',
+    resetShort: 'איפוס',
+    estimateEyebrow: 'תוצאת המודל',
+    maxMix: 'הקצאה מרבית: 100%'
 };
 
 if (typeof module !== 'undefined' && module.exports) module.exports = he;

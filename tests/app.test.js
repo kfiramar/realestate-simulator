@@ -46,6 +46,7 @@ describe('App Logic: UI Interaction', () => {
         // Setup Minimal DOM required for app.js
         document.body.innerHTML = `
             <input id="inpEquity" value="400000">
+            <select id="buyerType"><option value="first" selected>First</option></select>
             <input id="rDown" value="30">
             <input id="rDur" value="20">
             <input id="rHor" value="20">
@@ -286,6 +287,8 @@ describe('App Logic: UI Interaction', () => {
         expect(document.documentElement.lang).toBe('en');
         expect(document.documentElement.dir).toBe('ltr');
         expect(document.body.classList.contains('rtl')).toBe(false);
+        expect(document.getElementById('inpEquity').getAttribute('aria-label')).toBe('Starting Cash');
+        expect(document.getElementById('buyerType').getAttribute('aria-label')).toBe('Buyer Type');
 
         window.toggleDarkMode();
         expect(document.body.classList.contains('dark')).toBe(true);
