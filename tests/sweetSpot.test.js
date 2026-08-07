@@ -24,8 +24,9 @@ describe('Sweet spot positioning', () => {
         const downPos = parseLeft(document.getElementById('spotDown'));
         const durPos = parseLeft(document.getElementById('spotDur'));
 
-        const expectedDown = ((50 - 25) / 75) * 100;
-        const expectedDur = ((18 - 1) / (30 - 1)) * 100; // min=1, max=30
+        const rtlPosition = pos => 100 - pos;
+        const expectedDown = rtlPosition(((50 - 25) / 75) * 100);
+        const expectedDur = rtlPosition(((18 - 1) / (30 - 1)) * 100); // min=1, max=30
 
         expect(Math.abs(downPos - expectedDown)).toBeLessThan(1);
         expect(Math.abs(durPos - expectedDur)).toBeLessThan(1);

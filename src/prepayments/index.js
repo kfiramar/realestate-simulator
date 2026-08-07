@@ -2,9 +2,11 @@
 (function() {
     let prepayments = [], prepayIdCounter = 0, runSimCallback = null;
     const TRACKS = { p: 'Prime', k: 'Kalats', m: 'Malatz', z: 'Katz', mt: 'Matz' };
+    const TRACK_KEYS = { p: 'prime', k: 'kalatz', m: 'malatz', z: 'katz', mt: 'matz' };
     const $ = id => document.getElementById(id);
     const $val = id => parseFloat($(id)?.value) || 0;
     const $int = id => parseInt($(id)?.value) || 0;
+    const tr = key => window.i18n?.t?.(key) || key;
 
     function init(runSim) { runSimCallback = runSim; }
     function getPrepayments() { return prepayments; }
@@ -22,7 +24,14 @@
 
     function getTrackInitialBalance(trackId) {
         const eq = $val('inpEquity'), downPct = ($val('rDown') || 25) / 100;
-        const loan = eq / downPct - eq;
+        const entryCostsFromEquity = $('cEntryCostsFromEquity')?.checked ?? false;
+        const buyCostPct = $val('rBuyCost') / 100;
+        const includePurchaseTax = $('cPurchaseTax')?.checked ?? true;
+        const isFirst = ($('buyerType')?.value || 'first') === 'first';
+        const solved = entryCostsFromEquity && window.Logic?.solveAssetFromEquity
+            ? window.Logic.solveAssetFromEquity(eq, downPct, buyCostPct, isFirst, includePurchaseTax)
+            : null;
+        const loan = solved ? solved.loan : eq / downPct - eq;
         return loan * $val('pct' + TRACKS[trackId]) / 100;
     }
 
@@ -54,9 +63,9 @@
 
     function addPrepayment() {
         const active = getActiveTracksForPrepay();
-        if (!active.length) return alert('No active tracks to prepay. Add allocation to at least one track first.');
+        if (!active.length) return alert(tr('prepayNoActiveTracks'));
         const track = active.find(t => getRemainingForTrack(t.id) > 0);
-        if (!track) return alert('All track balances are fully allocated to existing prepayments.');
+        if (!track) return alert(tr('prepayAllAllocated'));
         prepayments.push({ id: prepayIdCounter++, track: track.id, amt: Math.min(100000, getRemainingForTrack(track.id)), yr: 5 });
         renderPrepayments();
         runSimCallback?.();
@@ -112,8 +121,8 @@
             const maxVal = Math.max(0, balanceAtYear - otherPrepays);
             if (p.amt > maxVal) p.amt = maxVal;
 
-            const options = active.map(t => 
-                `<option value="${t.id}" ${p.track === t.id ? 'selected' : ''}>${t.name}</option>`
+            const options = active.map(t =>
+                `<option value="${t.id}" ${p.track === t.id ? 'selected' : ''}>${tr(TRACK_KEYS[t.id])}</option>`
             ).join('');
 
             return `<div class="prepay-item">
@@ -121,10 +130,10 @@
                 <span class="prepay-label">₪</span>
                 <div class="prepay-amt-group">
                     <input type="number" value="${p.amt}" min="0" max="${maxVal}" step="10000" oninput="window.Prepayments.updatePrepayment(${p.id},'amt',this.value)">
-                    <span class="prepay-max-btn" onclick="window.Prepayments.maxPrepayment(${p.id})">MAX</span>
+                    <span class="prepay-max-btn" onclick="window.Prepayments.maxPrepayment(${p.id})">${tr('prepayMax')}</span>
                 </div>
-                <span class="prepay-label">Yr</span>
-                <input type="number" value="${p.yr}" min="1" max="30" style="width:45px" oninput="window.Prepayments.updatePrepayment(${p.id},'yr',this.value)">
+                <span class="prepay-label">${tr('prepayYear')}</span>
+                <input class="prepay-year-input" type="number" value="${p.yr}" min="1" max="30" style="width:45px" oninput="window.Prepayments.updatePrepayment(${p.id},'yr',this.value)">
                 <span class="prepay-remove" onclick="window.Prepayments.removePrepayment(${p.id})">✕</span>
             </div>`;
         }).join('');

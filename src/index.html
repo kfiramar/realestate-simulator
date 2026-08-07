@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="he" dir="rtl">
 
 <head>
     <meta charset="UTF-8">
@@ -24,7 +24,7 @@
         <h1>Brickfolio <span class="version-badge">BETA</span></h1>
         <div class="header-controls">
             <div class="view-toggles">
-                <button type="button" class="toggle-btn" id="btnCurr" 
+                <button type="button" class="toggle-btn" id="btnCurr"
                      :class="{ active: $store.app.mode === 'currency' }"
                      @click="setMode('currency')" data-t="value">₪ Value</button>
                 <button type="button" class="toggle-btn" id="btnPct"

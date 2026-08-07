@@ -15,6 +15,39 @@ function calcPurchaseTax(value, isFirst = true) {
     return Math.round(tax);
 }
 
+function solveAssetFromEquity(equity, downPct, buyCostPct = 0, isFirst = true, includePurchaseTax = true) {
+    if (!entryInputsValid(equity, downPct, buyCostPct)) return { assetPrice: 0, purchaseTax: 0, entryCosts: 0, downPayment: 0, loan: 0 };
+
+    let purchaseTax = 0;
+    let assetPrice = equity / (downPct + buyCostPct);
+
+    for (let i = 0; i < 20; i++) {
+        const nextAssetPrice = (equity - purchaseTax) / (downPct + buyCostPct);
+        const nextPurchaseTax = includePurchaseTax ? calcPurchaseTax(nextAssetPrice, isFirst) : 0;
+        if (Math.abs(nextAssetPrice - assetPrice) < 0.01 && nextPurchaseTax === purchaseTax) {
+            assetPrice = nextAssetPrice;
+            purchaseTax = nextPurchaseTax;
+            break;
+        }
+        assetPrice = nextAssetPrice;
+        purchaseTax = nextPurchaseTax;
+    }
+
+    const buyCosts = assetPrice * buyCostPct;
+    const downPayment = equity - purchaseTax - buyCosts;
+    return {
+        assetPrice,
+        purchaseTax,
+        entryCosts: purchaseTax + buyCosts,
+        downPayment,
+        loan: assetPrice - downPayment
+    };
+}
+
+function entryInputsValid(equity, downPct, buyCostPct) {
+    return isFinite(equity) && equity > 0 && isFinite(downPct) && downPct > 0 && isFinite(buyCostPct) && buyCostPct >= 0;
+}
+
 // Mas Shevach (Capital Gains Tax)
 const MAS_SHEVACH_CAP = 5008000;
 
@@ -656,7 +689,7 @@ function calcTotalEarlyRepaymentFees(params) {
     return totalFees;
 }
 
-const Logic = { calcPmt, calcCAGR, searchSweetSpots, simulate, H_SP, H_RE, H_EX, H_CPI, H_BOI, getH, generateSchedule, calcBalanceAfterK, calcTotalInterest, calcPurchaseTax, calcMasShevach, calcEarlyRepaymentFee, calcTotalEarlyRepaymentFees };
+const Logic = { calcPmt, calcCAGR, searchSweetSpots, simulate, H_SP, H_RE, H_EX, H_CPI, H_BOI, getH, generateSchedule, calcBalanceAfterK, calcTotalInterest, calcPurchaseTax, solveAssetFromEquity, calcMasShevach, calcEarlyRepaymentFee, calcTotalEarlyRepaymentFees };
 
 if (typeof module !== 'undefined' && module.exports) module.exports = Logic;
 if (typeof window !== 'undefined') window.Logic = Logic;

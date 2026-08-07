@@ -7,6 +7,27 @@ const baseCfg = { SP:{is:false}, App:{is:false}, Int:{is:false}, Inf:{is:false},
 
 describe('Logic Module: Core Financial Math', () => {
 
+    describe('solveAssetFromEquity', () => {
+        test('solves taxable first-home purchases consistently when entry costs come from equity', () => {
+            const solved = Logic.solveAssetFromEquity(1000000, 0.25, 0.02, true, true);
+            const recomputedTax = Logic.calcPurchaseTax(solved.assetPrice, true);
+            const cashUsed = (solved.assetPrice * 0.25) + (solved.assetPrice * 0.02) + solved.purchaseTax;
+
+            expect(solved.purchaseTax).toBe(recomputedTax);
+            expect(Math.abs(cashUsed - 1000000)).toBeLessThanOrEqual(1);
+            expect(solved.loan).toBeCloseTo(solved.assetPrice - solved.downPayment, 6);
+        });
+
+        test('solves investor purchases consistently when purchase tax is material', () => {
+            const solved = Logic.solveAssetFromEquity(1000000, 0.5, 0.02, false, true);
+            const recomputedTax = Logic.calcPurchaseTax(solved.assetPrice, false);
+            const cashUsed = (solved.assetPrice * 0.5) + (solved.assetPrice * 0.02) + solved.purchaseTax;
+
+            expect(solved.purchaseTax).toBe(recomputedTax);
+            expect(Math.abs(cashUsed - 1000000)).toBeLessThanOrEqual(1);
+        });
+    });
+
     describe('calcPmt (Spitzer Mortgage Payment)', () => {
         test('Standard Calculation: 100k, 5%, 20 Years', () => {
             // Manual: 100,000 * (0.004166 / (1 - (1.004166)^-240))

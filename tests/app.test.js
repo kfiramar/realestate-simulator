@@ -40,9 +40,9 @@ describe('App Logic: UI Interaction', () => {
     
     beforeEach(() => {
         window.localStorage.clear();
-        document.documentElement.lang = 'en';
-        document.documentElement.dir = 'ltr';
-        document.body.className = '';
+        document.documentElement.lang = 'he';
+        document.documentElement.dir = 'rtl';
+        document.body.className = 'rtl';
         // Setup Minimal DOM required for app.js
         document.body.innerHTML = `
             <input id="inpEquity" value="400000">
@@ -203,6 +203,7 @@ describe('App Logic: UI Interaction', () => {
         // Initialize App - use require (Babel transpiles ESM to CommonJS)
         jest.resetModules();
         require('../src/i18n/index.js');
+        window.i18n.setLang('he');
         require('../src/config/index.js');
         require('../src/app.js');
         // Manually trigger bootstrap if not auto-run
@@ -247,11 +248,11 @@ describe('App Logic: UI Interaction', () => {
     test('runSim populates decision summary', () => {
         window.runSim();
 
-        expect(document.getElementById('decisionWinner').textContent).toMatch(/Real Estate|S&P 500/);
-        expect(document.getElementById('decisionReason').textContent).toContain('after');
+        expect(document.getElementById('decisionWinner').textContent).toMatch(/נדל"ן|S&P 500/);
+        expect(document.getElementById('decisionReason').textContent).toContain('אחרי');
         expect(document.getElementById('decisionDelta').textContent).toContain('₪');
         expect(document.getElementById('decisionCagrDelta').textContent).toContain('pp');
-        expect(document.getElementById('decisionHorizon').textContent).toContain('Y');
+        expect(document.getElementById('decisionHorizon').textContent).toContain('ש');
         expect(document.getElementById('decisionCashflow').textContent.length).toBeGreaterThan(0);
     });
 
@@ -262,18 +263,22 @@ describe('App Logic: UI Interaction', () => {
         window.runSim();
 
         expect(document.getElementById('decisionWinner').textContent).toContain('S&P 500');
-        expect(document.getElementById('decisionReason').textContent).toContain('Real Estate');
+        expect(document.getElementById('decisionReason').textContent).toContain('נדל"ן');
         expect(document.getElementById('decisionDelta').textContent).toContain('₪');
     });
 
-    test('language and dark-mode controls update summary and document state', () => {
+    test('defaults to Hebrew and language controls can switch back to English', () => {
         window.runSim();
-        window.toggleLang();
 
         expect(document.documentElement.lang).toBe('he');
         expect(document.documentElement.dir).toBe('rtl');
         expect(document.body.classList.contains('rtl')).toBe(true);
         expect(document.getElementById('decisionWinner').textContent).toMatch(/נדל"ן|S&P 500/);
+
+        window.toggleLang();
+        expect(document.documentElement.lang).toBe('en');
+        expect(document.documentElement.dir).toBe('ltr');
+        expect(document.body.classList.contains('rtl')).toBe(false);
 
         window.toggleDarkMode();
         expect(document.body.classList.contains('dark')).toBe(true);
@@ -309,7 +314,7 @@ describe('App Logic: UI Interaction', () => {
         expect(document.getElementById('surplusConsume').classList.contains('active')).toBe(false);
         
         const descText = document.getElementById('surplusDescText').innerText || document.getElementById('surplusDesc').innerText;
-        expect(descText).toContain("Buy S&P");
+        expect(descText).toContain("S&P");
 
         // Click Match
         const btnMatch = document.getElementById('surplusMatch');
